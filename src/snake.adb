@@ -1,56 +1,48 @@
 with Interfaces;
 
-package body Snake is
+package body Snake
+  with SPARK_Mode
+is
    use Interfaces;
-
 
    procedure Seed_Rng (R : out Rng_State; Seed : Seed_Value) is
    begin
       R.State := Seed;
    end Seed_Rng;
 
-   function Next_Random (R : in out Rng_State; Limit : Integer) return Integer is
+   procedure Next_Random
+     (R : in out Rng_State; Limit : Integer; Result : out Integer)
+   is
       S : Unsigned_32 := Unsigned_32 (R.State);
    begin
       S := S * 1_103_515_245 + 12_345;
       S := S and 16#7FFF_FFFF#;
       R.State := Integer (S);
-      return Integer (S rem Unsigned_32 (Limit));
+      Result := Integer (S rem Unsigned_32 (Limit));
    end Next_Random;
 
    function Opposite (D : Direction) return Direction is
-   begin
-      case D is
-         when Up    => return Down;
-         when Down  => return Up;
-         when Left  => return Right;
-         when Right => return Left;
-      end case;
-   end Opposite;
+     (case D is
+         when Up    => Down,
+         when Down  => Up,
+         when Left  => Right,
+         when Right => Left);
 
    function Code_Of (D : Direction) return Dir_Code is
-   begin
-      case D is
-         when Up    => return 1;
-         when Right => return 2;
-         when Down  => return 3;
-         when Left  => return 4;
-      end case;
-   end Code_Of;
+     (case D is
+         when Up    => 1,
+         when Right => 2,
+         when Down  => 3,
+         when Left  => 4);
 
    function Dir_Of (Code : Dir_Code) return Direction is
-   begin
-      case Code is
-         when 1 => return Up;
-         when 2 => return Right;
-         when 3 => return Down;
-         when 4 => return Left;
-      end case;
-   end Dir_Of;
+     (case Code is
+         when 1 => Up,
+         when 2 => Right,
+         when 3 => Down,
+         when 4 => Left);
 
-   function Ahead
-     (P : Position; D : Direction; Valid : out Boolean) return Position
-   is
+   function Step_To (P : Position; D : Direction) return Position is
       X : Integer := P.X;
       Y : Integer := P.Y;
    begin
@@ -60,32 +52,26 @@ package body Snake is
          when Left  => X := X - 1;
          when Right => X := X + 1;
       end case;
-      if X < 1 or X > Grid_Width or Y < 1 or Y > Grid_Height then
-         Valid := False;
-         return P;
-      end if;
-      Valid := True;
-      return (X => X, Y => Y);
+      return (if X in Cell_X and then Y in Cell_Y then (X => X, Y => Y) else P);
+   end Step_To;
+
+   procedure Ahead
+     (P : Position; D : Direction; Next : out Position; Valid : out Boolean)
+   is
+   begin
+      Next := Step_To (P, D);
+      Valid := Next /= P;
    end Ahead;
 
-   function Head (W : World) return Position is
-   begin
-      return W.Segments (1);
-   end Head;
+   function Head (W : World) return Position is (W.Segments (1));
 
    function Occupies
      (W : World; P : Position; Ignore_Tail : Boolean) return Boolean
    is
-      Last : Length_Count;
+      Last : constant Length_Count :=
+        (if Ignore_Tail and then W.Length >= 1 then W.Length - 1
+         else W.Length);
    begin
-      if W.Length = 0 then
-         return False;
-      end if;
-      if Ignore_Tail and then W.Length >= 1 then
-         Last := W.Length - 1;
-      else
-         Last := W.Length;
-      end if;
       for I in 1 .. Last loop
          if W.Segments (I).X = P.X and then W.Segments (I).Y = P.Y then
             return True;
@@ -113,21 +99,16 @@ package body Snake is
       return Empty;
    end Cell;
 
-
    function Immediate_Fatal (W : World; D : Direction) return Boolean is
       Ok     : Boolean;
       Next_P : Position;
-      Eating : Boolean;
    begin
       if W.Length > 1 and then D = Opposite (W.Dir) then
          return True;
       end if;
-      Next_P := Ahead (W.Segments (1), D, Ok);
-      if not Ok then
-         return True;
-      end if;
-      Eating := Next_P.X = W.Food.X and then Next_P.Y = W.Food.Y;
-      return Occupies (W, Next_P, Ignore_Tail => not Eating);
+      Ahead (W.Segments (1), D, Next_P, Ok);
+      return not Ok
+        or else Occupies (W, Next_P, Ignore_Tail => Next_P /= W.Food);
    end Immediate_Fatal;
 
    function Has_Escape (W : World) return Boolean is
@@ -145,24 +126,21 @@ package body Snake is
         [others => [others => False]];
       Queue   : array (1 .. Grid_Cells) of Position;
       Head_Q  : Integer := 1;
-      Tail_Q  : Integer := 1;
+      Tail_Q  : Integer := 2;
       Count   : Integer := 0;
       Cur, Nxt : Position;
       Ok      : Boolean;
-      Start   : Position;
    begin
       if W.Length < 1 then
          return 0;
       end if;
-      Start := W.Segments (1);
-      Queue (1) := Start;
-      Visited (Start.X, Start.Y) := True;
-      Tail_Q := 2;
+      Queue (1) := W.Segments (1);
+      Visited (Queue (1).X, Queue (1).Y) := True;
       while Head_Q < Tail_Q loop
          Cur := Queue (Head_Q);
          Head_Q := Head_Q + 1;
          for D in Direction loop
-            Nxt := Ahead (Cur, D, Ok);
+            Ahead (Cur, D, Nxt, Ok);
             if Ok
               and then not Visited (Nxt.X, Nxt.Y)
               and then not Occupies (W, Nxt, Ignore_Tail => False)
@@ -178,19 +156,10 @@ package body Snake is
    end Reachable_Free;
 
    function Interval_Ms (W : World) return Integer is
-      Levels : constant Integer := W.Pellets / Food_Per_Speed;
-      Raw    : constant Integer := Base_Interval - Levels * Interval_Step;
-   begin
-      if Raw < Min_Interval then
-         return Min_Interval;
-      end if;
-      return Raw;
-   end Interval_Ms;
+     (Integer'Max (Min_Interval, Base_Interval - Interval_Step * W.Pellets));
 
-   function Fitness_Of (Score : Score_Value; Turns : Turn_Count) return Integer is
-   begin
-      return Score * Fitness_Scale - Turns;
-   end Fitness_Of;
+   function Fitness_Of (Score : Score_Value; Turns : Turn_Count) return Integer
+   is (Score * Fitness_Scale - Turns);
 
    procedure Place_Food (W : in out World) is
       Empty_Count : Integer := 0;
@@ -209,7 +178,8 @@ package body Snake is
          W.Alive := False;
          return;
       end if;
-      Pick := Next_Random (W.Pellet_Rng, Empty_Count);
+      Next_Random (W.Pellet_Rng, Empty_Count, Pick);
+      --  Pick < Empty_Count, so the scan always finds the Pick-th empty cell.
       for Y in Cell_Y loop
          for X in Cell_X loop
             if not Occupies (W, (X, Y), False) then
@@ -221,23 +191,35 @@ package body Snake is
             end if;
          end loop;
       end loop;
-      --  Unreachable if Empty_Count and Pick are consistent.
-      pragma Assert (False, "snake.adb: Place_Food ran out of empty cells");
-      W.Won := True;
-      W.Alive := False;
    end Place_Food;
+
+   procedure Slide
+     (Segs : in out Body_Array;
+      Len  : in out Length_Count;
+      Next : Position;
+      Grow : Boolean)
+   is
+   begin
+      if Grow then
+         for I in reverse 1 .. Len loop
+            Segs (I + 1) := Segs (I);
+         end loop;
+         Len := Len + 1;
+      else
+         for I in reverse 2 .. Len loop
+            Segs (I) := Segs (I - 1);
+         end loop;
+      end if;
+      Segs (1) := Next;
+   end Slide;
 
    procedure Note_Action
      (W : in out World; D : Direction; From_Auto : Boolean)
    is
-      Code : Integer := Integer (Code_Of (D));
    begin
-      if From_Auto then
-         Code := Code + 10;
-      end if;
       if W.Log_Count < Max_Log then
          W.Log_Count := W.Log_Count + 1;
-         W.Log (W.Log_Count) := Code;
+         W.Log (W.Log_Count) := Code_Of (D) + (if From_Auto then 10 else 0);
       else
          --  Cap is fixed (no heap). Drop later moves and say so.
          W.Log_Truncated := True;
@@ -263,22 +245,14 @@ package body Snake is
       Mix (H, W.Behaviour_Seed);
       Mix (H, W.Pellet_Rng.State);
       Mix (H, W.Behaviour_Rng.State);
-      if W.Alive then
-         Mix (H, 1);
-      else
-         Mix (H, 0);
-      end if;
+      Mix (H, (if W.Alive then 1 else 0));
       if W.Won then
          Mix (H, 3);
       end if;
       Mix (H, Death_Cause'Pos (W.Death_Reason));
       Mix (H, W.Enclosed_Area);
       Mix (H, W.Log_Count);
-      if W.Log_Truncated then
-         Mix (H, 1);
-      else
-         Mix (H, 0);
-      end if;
+      Mix (H, (if W.Log_Truncated then 1 else 0));
       for I in 1 .. W.Length loop
          Mix (H, W.Segments (I).X);
          Mix (H, W.Segments (I).Y);
@@ -311,42 +285,18 @@ package body Snake is
       Best_Length     : Length_Count)
    is
    begin
-      W :=
-        (Segments       => [others => (1, 1)],
-         Length         => Start_Length,
-         Food           => (1, 1),
-         Dir            => Start_Dir,
-         Pending        => Start_Dir,
-         Score          => 0,
-         Turns          => 0,
-         Pellets        => 0,
-         Best_Score     => Best_Score,
-         Best_Turns     => Best_Turns,
-         Best_Length    => Best_Length,
-         Pellet_Seed    => Pellet_Seed,
-         Behaviour_Seed => Behaviour_Seed,
-         Pellet_Rng     => (State => 1),
-         Behaviour_Rng  => (State => 1),
-         Alive          => True,
-         Won            => False,
-         Paused         => False,
-         Auto_On        => False,
-         Log            => [others => 0],
-         Log_Count      => 0,
-         Log_Truncated  => False,
-         Hash           => 0,
-         Last_Event     => None,
-         Death_Reason   => None,
-         Enclosed_Area  => 0);
+      W := (Best_Score     => Best_Score,
+            Best_Turns     => Best_Turns,
+            Best_Length    => Length_Count'Max (Best_Length, Start_Length),
+            Pellet_Seed    => Pellet_Seed,
+            Behaviour_Seed => Behaviour_Seed,
+            others         => <>);
       W.Segments (1) := Start_Head;
       W.Segments (2) := Start_Neck;
       W.Segments (3) := Start_Tail;
       Seed_Rng (W.Pellet_Rng, Pellet_Seed);
       Seed_Rng (W.Behaviour_Rng, Behaviour_Seed);
       Place_Food (W);
-      if W.Best_Length < Start_Length then
-         W.Best_Length := Start_Length;
-      end if;
       W.Enclosed_Area := Reachable_Free (W);
       Refresh_Hash (W);
    end Init;
@@ -380,68 +330,32 @@ package body Snake is
       if W.Pending /= Opposite (W.Dir) then
          W.Dir := W.Pending;
       end if;
-      Next_P := Ahead (W.Segments (1), W.Dir, Valid);
-      if not Valid then
+      Ahead (W.Segments (1), W.Dir, Next_P, Valid);
+      Eating := Valid and then Next_P = W.Food;
+      if not Valid or else Occupies (W, Next_P, Ignore_Tail => not Eating) then
          W.Alive := False;
          W.Last_Event := Died;
-         if Has_Escape (W) then
-            W.Death_Reason := Wall;
-         else
+         if not Has_Escape (W) then
             W.Death_Reason := Trapped;
-         end if;
-         W.Enclosed_Area := Reachable_Free (W);
-         if W.Turns < Turn_Count'Last then
-            W.Turns := W.Turns + 1;
-         end if;
-         Refresh_Bests (W);
-         Refresh_Hash (W);
-         return;
-      end if;
-      Eating := Next_P.X = W.Food.X and then Next_P.Y = W.Food.Y;
-      if Occupies (W, Next_P, Ignore_Tail => not Eating) then
-         W.Alive := False;
-         W.Last_Event := Died;
-         if Has_Escape (W) then
+         elsif Valid then
             W.Death_Reason := Self;
          else
-            W.Death_Reason := Trapped;
+            W.Death_Reason := Wall;
          end if;
-         W.Enclosed_Area := Reachable_Free (W);
-         if W.Turns < Turn_Count'Last then
-            W.Turns := W.Turns + 1;
-         end if;
-         Refresh_Bests (W);
-         Refresh_Hash (W);
-         return;
-      end if;
-      if not Eating then
-         for I in reverse 2 .. W.Length loop
-            W.Segments (I) := W.Segments (I - 1);
-         end loop;
-         W.Segments (1) := Next_P;
       else
-         for I in reverse 1 .. W.Length loop
-            W.Segments (I + 1) := W.Segments (I);
-         end loop;
-         W.Segments (1) := Next_P;
-         W.Length := W.Length + 1;
-         W.Pellets := W.Pellets + 1;
-         if W.Score <= Score_Value'Last - Points_Per_Food then
-            W.Score := W.Score + Points_Per_Food;
+         Slide (W.Segments, W.Length, Next_P, Eating);
+         W.Last_Event := Moved;
+         if Eating then
+            W.Pellets := W.Pellets + 1;
+            if W.Score <= Score_Value'Last - Points_Per_Food then
+               W.Score := W.Score + Points_Per_Food;
+            end if;
+            Place_Food (W);
+            W.Last_Event := (if W.Won then Won else Ate);
          end if;
       end if;
       if W.Turns < Turn_Count'Last then
          W.Turns := W.Turns + 1;
-      end if;
-      if Eating then
-         Place_Food (W);
-         if W.Won then
-            W.Last_Event := Won;
-         else
-            W.Last_Event := Ate;
-         end if;
-      else
-         W.Last_Event := Moved;
       end if;
       W.Enclosed_Area := Reachable_Free (W);
       Refresh_Bests (W);

@@ -1,11 +1,13 @@
 --  Game core. No heap, no tasking, no Text_IO, no hidden world state.
---  Pass World and both RNG states in; SPARK can be added after a freeze.
+--  Pass World and both RNG states in. SPARK_Mode is on (docs/SPARK.md).
 --
 --  The board is 23 wide by 11 high (253 cells). That was the intended
 --  size from the start; v0.1/v0.2 shipped a 20x20 square by mistake.
 --  See docs/HOW_WE_GOT_HERE.md and docs/ALGORITHM.md.
 
-package Snake is
+package Snake
+  with SPARK_Mode
+is
    Grid_Width      : constant := 23;
    Grid_Height     : constant := 11;
    Grid_Cells      : constant := Grid_Width * Grid_Height;  -- 253
@@ -13,9 +15,8 @@ package Snake is
    Start_Length    : constant := 3;
    Points_Per_Food : constant := 10;
    Base_Interval   : constant := 150;
-   Interval_Step   : constant := 2;    --  ms dropped per Food_Per_Speed pellets
+   Interval_Step   : constant := 2;    --  ms dropped per pellet
    Min_Interval    : constant := 50;   --  reached at 50 pellets
-   Food_Per_Speed  : constant := 1;
    --  Fixed cap on the action log (no heap). 65536 holds a full 23x11
    --  fill even in the worst case (about 250 pellets x 252 cycle steps).
    --  If a run still overflows, later moves are dropped and
@@ -94,14 +95,19 @@ package Snake is
    end record;
 
    procedure Seed_Rng (R : out Rng_State; Seed : Seed_Value);
-   function Next_Random (R : in out Rng_State; Limit : Integer) return Integer
-     with Pre => Limit >= 1;
+   procedure Next_Random
+     (R : in out Rng_State; Limit : Integer; Result : out Integer)
+     with Pre => Limit >= 1, Post => Result in 0 .. Limit - 1;
 
    function Opposite (D : Direction) return Direction;
    function Code_Of (D : Direction) return Dir_Code;
    function Dir_Of (Code : Dir_Code) return Direction;
-   function Ahead (P : Position; D : Direction; Valid : out Boolean)
-     return Position;
+   function Step_To (P : Position; D : Direction) return Position;
+   --  The cell one step from P, or P itself when that is off the grid.
+
+   procedure Ahead
+     (P : Position; D : Direction; Next : out Position; Valid : out Boolean);
+   --  Next is Step_To (P, D); Valid is False when that is off the grid.
 
    function Head (W : World) return Position
      with Pre => W.Length >= 1;
@@ -122,6 +128,7 @@ package Snake is
 
    function Interval_Ms (W : World) return Integer
      with Post => Interval_Ms'Result >= Min_Interval;
+   --  150 ms minus 2 ms per pellet, floor 50.
 
    function Fitness_Of (Score : Score_Value; Turns : Turn_Count) return Integer;
 
@@ -146,6 +153,14 @@ package Snake is
    procedure Step (W : in out World);
    --  One turn: apply the pending heading, move, eat or die. Auto choice
    --  is applied by the caller before Step (see Snake.Auto).
+
+   procedure Slide
+     (Segs : in out Body_Array;
+      Len  : in out Length_Count;
+      Next : Position;
+      Grow : Boolean)
+     with Pre => Len >= 1 and then (if Grow then Len < Grid_Cells);
+   --  Move the head to Next and shift the body; Grow keeps the tail cell.
 
    procedure Note_Action (W : in out World; D : Direction; From_Auto : Boolean);
    procedure Refresh_Hash (W : in out World);

@@ -206,6 +206,28 @@ The tick interval is now `150 − 2 × pellets` milliseconds, with a
 pellets). The current interval is shown next to **Length**, as
 Speed / Tempo / Velocidad / Vitesse. See the README size table.
 
+## v1.1 — Simplify, then SPARK_Mode
+
+Features were frozen at v1.0, so v1.1 only simplifies. In the Ada
+core, duplicated helpers were merged (`Imagine` and `Apply_Step` became
+one step on a copy; `Slide` is shared with `Step`; the two death paths
+in `Step` became one), leftovers were removed (`Is_Omitted`, the dead
+`Direct_Blend_Length` branch, the unused `sn_restart`, `sn_set_seeds`
+and `Error_*_Value`), and the auto-player's steps were split into small
+named procedures. Behaviour is byte-identical: a 200-run sweep of
+turns, hashes and log lengths matched v1.0, seeds 1/1 still take
+11,042 turns and the 100-seed batch is unchanged. The page code
+shares one `syncUi` for the Start/Pause/Auto/Debug labels and the
+overlay, and the countdown helpers got shorter; a headless run of the
+same script against v1.0 and v1.1 gave identical results.
+
+`SPARK_Mode` is then on for `Snake`, `Snake.Auto` and `Snake.Api`.
+SPARK would not take functions with `out` parameters or side effects,
+so those became procedures; `sn_tick` is now a procedure and the page
+reads `sn_last_event`. The proof push is a separate job; see
+`docs/SPARK.md`. See the README size table (the wasm module shrank by
+more than a third).
+
 ## Fitness, seeds, report, build
 
 - Fitness of a finished run: `score × 100000 − turns`. Length is not a

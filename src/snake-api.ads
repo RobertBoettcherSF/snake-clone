@@ -1,6 +1,8 @@
 with Interfaces;
 
-package Snake.Api is
+package Snake.Api
+  with SPARK_Mode
+is
 
    subtype I32 is Interfaces.Integer_32;
 
@@ -12,12 +14,6 @@ package Snake.Api is
       Best_Length    : I32);
    pragma Export (C, Init, "sn_init");
 
-   procedure Restart;
-   pragma Export (C, Restart, "sn_restart");
-
-   procedure Set_Seeds (Pellet_Seed, Behaviour_Seed : I32);
-   pragma Export (C, Set_Seeds, "sn_set_seeds");
-
    procedure Act (Dir : I32);
    pragma Export (C, Act, "sn_act");
 
@@ -27,8 +23,10 @@ package Snake.Api is
    procedure Set_Paused (On : I32);
    pragma Export (C, Set_Paused, "sn_set_paused");
 
-   function Tick return I32;
+   procedure Tick;
    pragma Export (C, Tick, "sn_tick");
+   --  One turn. The page reads the outcome from sn_last_event (0 none,
+   --  1 moved, 2 ate, 3 died, 4 won).
 
    function Score return I32;
    pragma Export (C, Score, "sn_score");
@@ -89,8 +87,5 @@ package Snake.Api is
 
    --  Filled by the last-chance handler (wasm).
    procedure Store_Error (Line : Integer; Text : String);
-   function Error_Line_Value return Integer;
-   function Error_Length_Value return Integer;
-   function Error_Char_Value (Index : Positive) return Integer;
 
 end Snake.Api;

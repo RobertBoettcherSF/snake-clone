@@ -28,7 +28,7 @@ if git status --porcelain >/dev/null 2>&1 && [ -n "$(git status --porcelain)" ];
   SOURCE_SHA="${SOURCE_SHA}+"
 fi
 # Build clock is Europe/Berlin (D-005).
-STAMP="v1.0 b$(TZ=Europe/Berlin date +%Y%m%d-%H%M) $SOURCE_SHA"
+STAMP="v1.1 b$(TZ=Europe/Berlin date +%Y%m%d-%H%M) $SOURCE_SHA"
 
 rm -rf obj/wasm
 mkdir -p obj/wasm docs
@@ -61,7 +61,7 @@ subprocess.check_call(["ar", "rcs", dst, *keep])
 print(f"rts archive {len(keep)} wasm members, skipped {len(members) - len(keep)}")
 PY
 
-EXPORTS="sn_init sn_restart sn_set_seeds sn_act sn_set_auto sn_set_paused
+EXPORTS="sn_init sn_act sn_set_auto sn_set_paused
 sn_tick sn_score sn_length sn_turns sn_best_score sn_best_turns
 sn_best_length sn_fitness sn_alive sn_won sn_auto sn_paused
 sn_pellet_seed sn_behaviour_seed

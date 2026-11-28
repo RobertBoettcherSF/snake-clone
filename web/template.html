@@ -118,7 +118,7 @@
       <button type="button" data-lang="fr" aria-pressed="false">FR</button>
     </span>
   </div>
-  <p class="hint" data-i18n="hint">Arrows or WASD, swipe on a phone. Start or Auto begins a game; Start counts 3, 2, 1 first. After Game over, Start plays again. Space is Start/Pause (cancels a countdown), R restarts to a wait, F9 downloads a report. Debug (off by default) runs Auto at full speed.</p>
+  <p class="hint" data-i18n="hint"></p>
   <div id="prompt" class="prompt">
     <div data-i18n="expectedAsk">What did you expect?</div>
     <textarea id="expected" maxlength="500"></textarea>
@@ -200,118 +200,88 @@ let running = false;
 let timer = 0;
 let raf = 0;
 let events = [];
-let autoWasOn = false;
 let dirtyKey = "snake-clone-dirty";
 let bestKey = "snake-clone-bests-23x11";
 let debugKey = "snake-clone-debug";
 let debugOn = false;
-try {
-  const v = localStorage.getItem(debugKey);
-  if (v === "1") debugOn = true;
-  else if (v === "0") debugOn = false;
-} catch (e) {}
+try { debugOn = localStorage.getItem(debugKey) === "1"; } catch (e) {}
 let started = false;
-let readyT = 0, readyN = 0, readyFrom = "";
+let readyT = 0, readyN = 0, readyResume = false;
 let mpsN = 0, mpsT0 = 0;
 let touchStart = null;
 
 function t(key) { return (I18N[lang] || I18N["en-GB"])[key] || I18N["en-GB"][key] || key; }
 function applyLang() {
   document.documentElement.lang = lang;
-  document.querySelectorAll("[data-i18n]").forEach((el) => {
-    const k = el.getAttribute("data-i18n");
-    if (k === "auto") el.textContent = (M && M.sn_auto() && M.sn_alive()) ? t("stop") : t("auto");
-    else if (k === "start" || k === "pause") el.textContent = t(startKey());
-    else el.textContent = t(k);
-  });
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.getAttribute("data-i18n")); });
   document.querySelectorAll(".flags button").forEach((b) => {
     b.setAttribute("aria-pressed", b.getAttribute("data-lang") === lang ? "true" : "false");
   });
   $("sound-btn").textContent = soundOn ? t("soundOff") : t("soundOn");
-  applyDebugUi();
-  applyStartUi();
   applySpeed();
-  updateOverlay();
+  syncUi();
 }
 function applySpeed() {
-  const el = $("speed");
-  if (!el) return;
   const ms = M ? M.sn_interval_ms() : 150;
-  el.textContent = t("speed").replace("%s", String(ms));
+  $("speed").textContent = t("speed").replace("%s", String(ms));
 }
-function applyDebugUi() {
-  const b = $("debug-btn");
-  const on = debugOn ? "debugOn" : "debugOff";
-  b.setAttribute("aria-pressed", debugOn ? "true" : "false");
-  b.setAttribute("data-i18n", on);
-  b.textContent = t(on);
-  updateMps(false);
+function setBtn(id, key) {
+  const b = $(id);
+  b.setAttribute("data-i18n", key);
+  if (b.textContent !== t(key)) b.textContent = t(key);
 }
+//  Start is Pause while a game runs or a countdown is on; Auto is Stop while it plays.
 function startKey() {
-  const playing = !!(started && M && M.sn_alive() && (!M.sn_paused() || readyN));
-  return playing ? "pause" : "start";
+  return started && M && M.sn_alive() && (!M.sn_paused() || readyN) ? "pause" : "start";
 }
-function applyStartUi() {
-  const b = $("start-btn");
-  if (!b) return;
-  const k = startKey();
-  b.setAttribute("data-i18n", k);
-  b.textContent = t(k);
-}
-function clearReady() {
-  if (readyT) { clearTimeout(readyT); readyT = 0; }
-  readyN = 0;
-  readyFrom = "";
-}
-function startReady(from) {
-  clearReady();
-  stopLoop();
-  if (M) M.sn_set_paused(1);
-  started = true;
-  readyFrom = from;
-  readyN = 3;
-  applyStartUi();
+function syncUi() {
+  const autoOn = !!(M && M.sn_auto() && M.sn_alive());
+  setBtn("auto-btn", autoOn ? "stop" : "auto");
+  $("auto-btn").classList.toggle("stop", autoOn);
+  setBtn("start-btn", startKey());
+  setBtn("debug-btn", debugOn ? "debugOn" : "debugOff");
+  $("debug-btn").setAttribute("aria-pressed", String(debugOn));
   updateOverlay();
+}
+//  Countdown before a human game starts or resumes. The world stays
+//  paused with the loop stopped until it ends; Pause cancels it.
+function clearReady() {
+  if (readyT) clearTimeout(readyT);
+  readyT = readyN = 0;
+}
+function startReady(resume) {
+  clearReady();
+  started = true;
+  readyResume = resume;
+  readyN = 3;
+  syncUi();
   readyT = setTimeout(tickReady, 1000);
 }
 function tickReady() {
-  readyT = 0;
-  readyN -= 1;
-  if (readyN > 0) {
+  if (--readyN > 0) {
     updateOverlay();
     readyT = setTimeout(tickReady, 1000);
     return;
   }
-  readyFrom = "";
-  readyN = 0;
-  if (M && M.sn_alive()) setPaused(false);
-  applyStartUi();
+  clearReady();
+  setPaused(false);
 }
 function cancelReady() {
-  const from = readyFrom;
   clearReady();
-  if (from === "pause") {
-    if (M) M.sn_set_paused(1);
-    stopLoop();
-    started = true;
-    applyStartUi();
-    updateOverlay();
-    return;
-  }
-  initGame(false, false);
+  if (readyResume) syncUi();
+  else initGame(false, false);
 }
 function onStartClick() {
   if (!M) return;
-  if (readyN) { cancelReady(); return; }
-  if (!M.sn_alive()) { initGame(false, true); return; }
-  if (!started || M.sn_paused()) startReady(started ? "pause" : "wait");
+  if (readyN) cancelReady();
+  else if (!M.sn_alive()) initGame(false, true);
+  else if (!started || M.sn_paused()) startReady(started);
   else setPaused(true);
-  applyStartUi();
 }
 
 function updateMps(burst) {
   const el = $("mps");
-  const show = !!(debugOn && running && M && M.sn_auto() && M.sn_alive() && !M.sn_paused());
+  const show = debugOn && running && M.sn_auto() && ticking();
   if (!show) {
     el.hidden = true;
     el.textContent = "";
@@ -330,9 +300,6 @@ function updateMps(burst) {
     mpsT0 = now;
   }
 }
-function saveDebug() {
-  try { localStorage.setItem(debugKey, debugOn ? "1" : "0"); } catch (e) {}
-}
 function loadBests() {
   try {
     const j = JSON.parse(localStorage.getItem(bestKey) || "null");
@@ -347,7 +314,6 @@ function saveBestsFromCore() {
     bestLength: M.sn_best_length()
   };
   localStorage.setItem(bestKey, JSON.stringify(b));
-  return b;
 }
 function seedInputs() {
   const p = Math.max(0, Math.min(2147483647, Number($("pellet-seed").value) || 0));
@@ -498,12 +464,7 @@ function draw() {
   $("best-score").textContent = String(M.sn_best_score());
   $("best-length").textContent = String(M.sn_best_length());
   $("best-turns").textContent = M.sn_best_score() > 0 ? String(M.sn_best_turns()) : "—";
-  const autoOn = M.sn_auto() && M.sn_alive();
-  $("auto-btn").textContent = autoOn ? t("stop") : t("auto");
-  $("auto-btn").classList.toggle("stop", !!autoOn);
-  $("auto-btn").setAttribute("data-i18n", autoOn ? "stop" : "auto");
-  applyStartUi();
-  updateOverlay();
+  syncUi();
   updateMps(false);
 }
 function updateOverlay() {
@@ -515,10 +476,12 @@ function updateOverlay() {
   else if (M.sn_paused() && started) { o.textContent = t("paused"); o.classList.add("show"); }
   else { o.classList.remove("show"); }
 }
+const ticking = () => !!(M && !M.sn_paused() && M.sn_alive());
 function stepOnce() {
-  if (!M || M.sn_paused() || !M.sn_alive()) return null;
+  if (!ticking()) return null;
   const wasAuto = M.sn_auto() !== 0;
-  const ev = M.sn_tick();
+  M.sn_tick();
+  const ev = M.sn_last_event();
   const quiet = debugOn && wasAuto;
   if (ev === 2) { events.push({ ev: "eat", score: M.sn_score(), turns: M.sn_turns() }); if (!quiet) beep("eat"); }
   if (ev === 3) { events.push({ ev: "die", score: M.sn_score(), turns: M.sn_turns() }); beep("die"); }
@@ -529,7 +492,6 @@ function stepOnce() {
 function afterTick(ev, wasAuto) {
   markDirty(buildReport("session", null));
   if (wasAuto && (ev === 3 || ev === 4)) {
-    autoWasOn = false;
     autoStopReport(ev === 4 ? "win" : "die");
     running = false;
     updateMps(false);
@@ -540,7 +502,7 @@ function afterTick(ev, wasAuto) {
 function schedule() {
   if (timer) { clearTimeout(timer); timer = 0; }
   if (raf) { cancelAnimationFrame(raf); raf = 0; }
-  if (!running || !M || M.sn_paused() || !M.sn_alive()) return;
+  if (!running || !ticking()) return;
   if (debugOn && M.sn_auto()) raf = requestAnimationFrame(debugFrame);
   else timer = setTimeout(tick, M.sn_interval_ms());
 }
@@ -552,7 +514,7 @@ function tick() {
 }
 function debugFrame() {
   raf = 0;
-  if (!running || !M || M.sn_paused() || !M.sn_alive()) return;
+  if (!running || !ticking()) return;
   if (!(debugOn && M.sn_auto())) { schedule(); return; }
   const t0 = performance.now();
   let ev = 0, wasAuto = true, n = 0;
@@ -580,10 +542,13 @@ function stopLoop() {
 }
 function toggleDebug() {
   debugOn = !debugOn;
-  saveDebug();
-  applyDebugUi();
-  if (running && M && !M.sn_paused() && M.sn_alive()) schedule();
+  try { localStorage.setItem(debugKey, debugOn ? "1" : "0"); } catch (e) {}
+  syncUi();
+  updateMps(false);
+  if (running && ticking()) schedule();
 }
+//  begin: start now (Auto at once, a human game after the countdown);
+//  otherwise wait paused for Start or Auto.
 function initGame(auto, begin) {
   clearReady();
   const { p, b } = seedInputs();
@@ -591,14 +556,13 @@ function initGame(auto, begin) {
   events = [{ ev: "init", pellet: p, behaviour: b, auto: !!auto }];
   M.sn_init(p, b, bests.bestScore, bests.bestTurns, bests.bestLength);
   M.sn_set_auto(auto ? 1 : 0);
-  autoWasOn = !!auto;
   started = !!begin;
   M.sn_set_paused(begin && auto ? 0 : 1);
   saveBestsFromCore();
   if (begin && auto) startLoop();
   else stopLoop();
   draw();
-  if (begin && !auto) startReady("wait");
+  if (begin && !auto) startReady(false);
 }
 function setPaused(on) {
   if (!M || !M.sn_alive()) return;
@@ -611,24 +575,19 @@ function onAutoClick() {
   if (!M) return;
   if (M.sn_auto() && M.sn_alive()) {
     M.sn_set_auto(0);
-    autoWasOn = false;
     autoStopReport("stop");
     draw();
-    if (!M.sn_paused() && M.sn_alive()) startLoop();
+    if (ticking()) startLoop();
     return;
   }
   initGame(true, true);
 }
 
-function dirFromKey(ev) {
-  const key = ev.key;
-  const code = ev.code;
-  if (key === "ArrowUp" || key === "w" || key === "W" || code === "KeyW" || code === "ArrowUp") return 1;
-  if (key === "ArrowRight" || key === "d" || key === "D" || code === "KeyD" || code === "ArrowRight") return 2;
-  if (key === "ArrowDown" || key === "s" || key === "S" || code === "KeyS" || code === "ArrowDown") return 3;
-  if (key === "ArrowLeft" || key === "a" || key === "A" || code === "KeyA" || code === "ArrowLeft") return 4;
-  return 0;
-}
+const DIRS = new Map(Object.entries({
+  ArrowUp: 1, KeyW: 1, w: 1, W: 1, ArrowRight: 2, KeyD: 2, d: 2, D: 2,
+  ArrowDown: 3, KeyS: 3, s: 3, S: 3, ArrowLeft: 4, KeyA: 4, a: 4, A: 4
+}));
+const dirFromKey = (ev) => DIRS.get(ev.key) || DIRS.get(ev.code) || 0;
 function openF9() {
   if (!M) return;
   if (readyN) cancelReady();

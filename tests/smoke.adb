@@ -19,7 +19,7 @@ procedure Smoke is
 
    W, A, B : World;
    Valid   : Boolean;
-   P       : Position;
+   P, Q    : Position;
    Seen    : array (0 .. Cycle_Cells - 1) of Boolean := [others => False];
    Idx, Steps : Integer;
    D       : Direction;
@@ -51,7 +51,8 @@ begin
       end if;
       Seen (Idx) := True;
       D := Snake.Auto.Cycle_Next (P);
-      P := Ahead (P, D, Valid);
+      Ahead (P, D, Q, Valid);
+      P := Q;
       if not Valid then
          Check (False, "cycle step stays on the board");
       end if;
@@ -79,7 +80,7 @@ begin
 
    --  Eat: place the snake so the cell ahead is the food, then step.
    Init (W, 1, 2, 0, 0, 0);
-   W.Food := Ahead (Head (W), W.Dir, Valid);
+   Ahead (Head (W), W.Dir, W.Food, Valid);
    Check (Valid, "food ahead is on the grid");
    declare
       Old_Len : constant Length_Count := W.Length;
@@ -97,7 +98,7 @@ begin
 
    --  Same score in fewer turns improves best turns.
    Init (W, 3, 4, Points_Per_Food, 20, Start_Length + 1);
-   W.Food := Ahead (Head (W), W.Dir, Valid);
+   Ahead (Head (W), W.Dir, W.Food, Valid);
    Step (W);
    Check (W.Score = Points_Per_Food, "tied score");
    Check (W.Turns < 20, "this run used fewer turns");
@@ -105,7 +106,7 @@ begin
 
    --  A lower score must not overwrite a higher best.
    Init (W, 3, 4, 50, 10, 8);
-   W.Food := Ahead (Head (W), W.Dir, Valid);
+   Ahead (Head (W), W.Dir, W.Food, Valid);
    Step (W);
    Check (W.Best_Score = 50, "lower score keeps the best score");
    Check (W.Best_Turns = 10, "lower score keeps the best turns");

@@ -99,19 +99,22 @@ The default `./run-tests.sh` smoke asserts the grid is 23×11 (and not
 square) and requires seeds 1/1 to fill that board and terminate. The
 100-seed batch is `./run-batch.sh`.
 
-## Size (v0.9 → v1.0)
+## Size (v1.0 → v1.1)
 
-The auto-player's turn counts are unchanged from v0.7 (seeds 1/1 still
-11,042; see the batch table above). v1.0 only changes the tick interval
-and shows it on the page.
+v1.1 is a simplification and SPARK-prep release. The auto-player and
+the page behave as in v1.0: seeds 1/1 still win in 11,042 turns (state
+hash `2cf1315f`), and the 100-seed batch is unchanged (mean 10469.5,
+median 10399.0, 100/100). A 200-run sweep (seeds k/k and k/k+7) matched
+v1.0 turn for turn, hash for hash.
 
-| | v0.9 | v1.0 |
+| | v1.0 | v1.1 |
 |---|---:|---:|
-| Ada `src/` lines | 1,799 | 1,799 |
-| of which `snake-auto.adb` | 676 | 676 |
-| `web/template.html` lines | 770 | 779 |
-| `docs/index.html` | 58,440 bytes | 58,884 bytes |
-| Wasm module | 21,089 bytes | 21,086 bytes |
+| Ada `src/` lines | 1,799 | 1,348 |
+| Ada `src/` bytes | 54,320 | 44,328 |
+| of which `snake-auto.adb` lines | 676 | 505 |
+| `web/template.html` lines | 779 | 738 |
+| `docs/index.html` | 58,884 bytes | 47,379 bytes |
+| Wasm module | 21,086 bytes | 13,431 bytes |
 
 ## Build and test
 
@@ -143,6 +146,7 @@ Curl-verify the live URL and `version.txt` from raw GitHub before announcing.
 | `src/snake.ads/.adb` | grid, snake, pellets, collisions, score, hashes, action log |
 | `src/snake-auto.ads/.adb` | 252-cycle, forward-gap, early in-gap shortest path, endgame hold, behind-adjacent eat, tail-reach auto-player |
 | `src/snake-api.ads/.adb` | integer exports the page calls (`sn_*`) |
+| `snake_spark.gpr`, `run-prove.sh` | GNATprove project and run script for the core |
 | `src/last_chance_handler.adb` | reports file and line to the host if a check fails |
 | `tests/smoke.adb` | native `-gnata` smokes, including 23×11 and seeds 1/1 |
 | `tests/batch.adb` | 100-seed native batch runner |
@@ -150,11 +154,13 @@ Curl-verify the live URL and `version.txt` from raw GitHub before announcing.
 | `docs/index.html` | the built page (one file, no CDN) |
 | `docs/HOW_WE_GOT_HERE.md` | design history, including the 20×20 slip |
 | `docs/ALGORITHM.md` | cycle, gap rule, fitness, report schema |
+| `docs/SPARK.md`, `docs/gnatprove.out` | SPARK status, check counts, roadmap |
 | `docs/WEB_SAFE.md` | web-safe checklist, ticked here |
 | `docs/version.txt` | the same D-005 stamp as the page |
 
-SPARK proofs are not started. Contracts are already in the sources; a proof
-run waits until features are frozen.
+`SPARK_Mode` is on for the three core packages and GNATprove accepts
+them; the proof work to Silver and Gold is laid out in `docs/SPARK.md`
+(`./run-prove.sh`, report in `docs/gnatprove.out`).
 
 ## Licence
 

@@ -1,18 +1,17 @@
-package Snake.Auto is
+package Snake.Auto
+  with SPARK_Mode
+is
 
-   --  When Length is at most Early_Direct_Length, a tail-safe shortest
-   --  path that stays in the forward gap (and does not skip the
-   --  pellet) is always preferred. Between that and Direct_Blend_Length
-   --  the path is taken only if the cycle way is at least twice as
-   --  long. From Endgame_Hold_Length, Auto takes only Cycle_Next, the
-   --  omitted-cell one-off, and a tail-safe eat of a neighbouring
-   --  pellet that sits behind the head (not in the forward gap), so
-   --  new cycle-jump holes are not opened. Values were confirmed on
-   --  the 100-seed batch (100/100).
+   --  While the snake is shorter than Endgame_Hold_Length, a tail-safe
+   --  shortest path that stays in the forward gap (and does not skip the
+   --  pellet) is preferred; from Early_Direct_Length up it is taken only
+   --  if the cycle way is at least twice as long. From
+   --  Endgame_Hold_Length, Auto takes only Cycle_Next, the omitted-cell
+   --  one-off, and a tail-safe eat of a neighbouring pellet that sits
+   --  behind the head (not in the forward gap), so new cycle-jump holes
+   --  are not opened. Values were confirmed on the 100-seed batch.
    Early_Direct_Length : constant := 60;
-   Direct_Blend_Length : constant := 120;
    Endgame_Hold_Length : constant := 100;
-
 
    procedure Choose (W : in out World)
      with Pre => W.Alive and then W.Length >= 1;
