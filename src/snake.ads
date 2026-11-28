@@ -13,9 +13,9 @@ package Snake is
    Start_Length    : constant := 3;
    Points_Per_Food : constant := 10;
    Base_Interval   : constant := 150;
-   Interval_Step   : constant := 15;
-   Min_Interval    : constant := 50;
-   Food_Per_Speed  : constant := 5;
+   Interval_Step   : constant := 2;    --  ms dropped per Food_Per_Speed pellets
+   Min_Interval    : constant := 50;   --  reached at 50 pellets
+   Food_Per_Speed  : constant := 1;
    --  Fixed cap on the action log (no heap). 65536 holds a full 23x11
    --  fill even in the worst case (about 250 pellets x 252 cycle steps).
    --  If a run still overflows, later moves are dropped and

@@ -197,6 +197,15 @@ countdown set the first heading. The overlay is plain text, with
 no animation, including when the system asks for reduced motion.
 Labels are in en-GB, de, es and fr. See the README size table.
 
+
+## v1.0 — Smooth speed-up, speed on the HUD
+
+The auto-player's turn counts are unchanged (seeds 1/1 still 11,042).
+The tick interval is now `150 − 2 × pellets` milliseconds, with a
+50 ms floor reached at 50 pellets (it used to drop 15 ms every 5
+pellets). The current interval is shown next to **Length**, as
+Speed / Tempo / Velocidad / Vitesse. See the README size table.
+
 ## Fitness, seeds, report, build
 
 - Fitness of a finished run: `score × 100000 − turns`. Length is not a

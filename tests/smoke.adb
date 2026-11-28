@@ -184,11 +184,11 @@ begin
       Check (not Reversed, "auto never reverses");
    end;
 
-   --  Speed-up every 5 pellets.
+   --  Speed-up: 2 ms per pellet, floor 50 at 50 pellets.
    Init (W, 1, 2, 0, 0, 0);
    Check (Interval_Ms (W) = Base_Interval, "base interval");
    W.Pellets := 5;
-   Check (Interval_Ms (W) = Base_Interval - Interval_Step, "interval after 5");
+   Check (Interval_Ms (W) = Base_Interval - 5 * Interval_Step, "interval after 5");
    W.Pellets := 50;
    Check (Interval_Ms (W) = Min_Interval, "interval floor");
 

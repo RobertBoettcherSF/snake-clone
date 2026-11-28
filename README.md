@@ -14,7 +14,8 @@ It does not decide where the snake turns or where a pellet lands.
 
 - **23×11** grid (253 cells), wall and self-collision deaths, 10 points per
   pellet, length grows by 1. A full clear is score 2500, length 253. Speed
-  rises every 5 pellets (150 ms down to a 50 ms floor).
+  starts at 150 ms and drops by 2 ms per pellet, to a 50 ms floor at
+  50 pellets. The current tick interval is shown next to **Length**.
 - **Score**, **Length** and **Turns**, each with its best so far. The Turns
   best is the fewest turns used to reach the top score (a tie on score with
   fewer turns improves it). Bests are kept in the browser, keyed to 23×11
@@ -98,18 +99,19 @@ The default `./run-tests.sh` smoke asserts the grid is 23×11 (and not
 square) and requires seeds 1/1 to fill that board and terminate. The
 100-seed batch is `./run-batch.sh`.
 
-## Size (v0.8 → v0.9)
+## Size (v0.9 → v1.0)
 
-The auto-player is unchanged from v0.7 (see the batch table above).
-v0.9 is a page change only.
+The auto-player's turn counts are unchanged from v0.7 (seeds 1/1 still
+11,042; see the batch table above). v1.0 only changes the tick interval
+and shows it on the page.
 
-| | v0.8 | v0.9 |
+| | v0.9 | v1.0 |
 |---|---:|---:|
 | Ada `src/` lines | 1,799 | 1,799 |
 | of which `snake-auto.adb` | 676 | 676 |
-| `web/template.html` lines | 725 | 770 |
-| `docs/index.html` | 56,628 bytes | 58,440 bytes |
-| Wasm module | 21,089 bytes | 21,089 bytes |
+| `web/template.html` lines | 770 | 779 |
+| `docs/index.html` | 58,440 bytes | 58,884 bytes |
+| Wasm module | 21,089 bytes | 21,086 bytes |
 
 ## Build and test
 

@@ -28,6 +28,7 @@
   .hud { width: min(560px, 100%); display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
   .stat { background: var(--panel); border: 1px solid var(--line); padding: 8px 10px; }
   .stat .k { font-size: 0.7rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+  .stat .k.row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .stat .v { font-size: 1.35rem; color: var(--lime); line-height: 1.2; }
   .stat .best { font-size: 0.75rem; color: var(--dim); }
   .board-wrap { position: relative; width: min(560px, 100%); touch-action: none; }
@@ -84,7 +85,7 @@
       <div class="best"><span data-i18n="best">Best</span>: <span id="best-score">0</span></div>
     </div>
     <div class="stat">
-      <div class="k" data-i18n="length">Length</div>
+      <div class="k row"><span data-i18n="length">Length</span><span id="speed">Speed 150 ms</span></div>
       <div class="v" id="length">3</div>
       <div class="best"><span data-i18n="best">Best</span>: <span id="best-length">3</span></div>
     </div>
@@ -136,7 +137,7 @@ const I18N = {
     start: "Start", pause: "Pause",
     pelletSeed: "Pellet seed", behaviourSeed: "Behaviour seed",
     soundOff: "Sound off", soundOn: "Sound on", debugOn: "Debug on", debugOff: "Debug off",
-    mps: "%s moves/s",
+    mps: "%s moves/s", speed: "Speed %s ms",
     hint: "Arrows or WASD, swipe on a phone. Start or Auto begins a game; Start counts 3, 2, 1 first. After Game over, Start plays again. Space is Start/Pause (cancels a countdown), R restarts to a wait, F9 downloads a report. Debug (off by default) runs Auto at full speed.",
     paused: "Paused", dead: "Game over", won: "You win", ready: "Get ready",
     expectedAsk: "What did you expect?", download: "Download report", cancel: "Cancel",
@@ -150,7 +151,7 @@ const I18N = {
     start: "Start", pause: "Pause",
     pelletSeed: "Futter-Saat", behaviourSeed: "Verhalten-Saat",
     soundOff: "Ton aus", soundOn: "Ton an", debugOn: "Debug an", debugOff: "Debug aus",
-    mps: "%s Züge/s",
+    mps: "%s Züge/s", speed: "Tempo %s ms",
     hint: "Pfeile oder WASD, auf dem Telefon wischen. Start oder Auto beginnt ein Spiel; Start zählt zuerst 3, 2, 1. Nach Spiel vorbei beginnt Start eine neue Runde. Leertaste ist Start/Pause (bricht den Countdown ab), R kehrt zum Warten zurück, F9 lädt einen Bericht. Debug (standardmäßig aus) lässt Auto in voller Geschwindigkeit laufen.",
     paused: "Pause", dead: "Spiel vorbei", won: "Gewonnen", ready: "Mach dich bereit",
     expectedAsk: "Was haben Sie erwartet?", download: "Bericht laden", cancel: "Abbrechen",
@@ -164,7 +165,7 @@ const I18N = {
     start: "Iniciar", pause: "Pausa",
     pelletSeed: "Semilla del cebo", behaviourSeed: "Semilla del comportamiento",
     soundOff: "Sonido off", soundOn: "Sonido on", debugOn: "Depurar on", debugOff: "Depurar off",
-    mps: "%s turnos/s",
+    mps: "%s turnos/s", speed: "Velocidad %s ms",
     hint: "Flechas o WASD; desliza en el teléfono. Iniciar o Auto empieza una partida; Iniciar cuenta 3, 2, 1 antes. Tras Fin de la partida, Iniciar juega de nuevo. Espacio es Iniciar/Pausa (cancela la cuenta), R vuelve a esperar, F9 descarga un informe. Depurar (desactivado por defecto) hace correr Auto a toda velocidad.",
     paused: "Pausa", dead: "Fin de la partida", won: "Has ganado", ready: "Prepárate",
     expectedAsk: "¿Qué esperabas?", download: "Descargar informe", cancel: "Cancelar",
@@ -178,7 +179,7 @@ const I18N = {
     start: "Démarrer", pause: "Pause",
     pelletSeed: "Graine des proies", behaviourSeed: "Graine du comportement",
     soundOff: "Son coupé", soundOn: "Son allumé", debugOn: "Debug activé", debugOff: "Debug coupé",
-    mps: "%s tours/s",
+    mps: "%s tours/s", speed: "Vitesse %s ms",
     hint: "Flèches ou WASD, glissez sur le téléphone. Démarrer ou Auto lance une partie ; Démarrer compte 3, 2, 1 d'abord. Après Partie terminée, Démarrer rejoue. Espace est Démarrer/Pause (annule le compte à rebours), R revient à l'attente, F9 télécharge un rapport. Debug (désactivé par défaut) lance Auto à pleine vitesse.",
     paused: "Pause", dead: "Partie terminée", won: "Gagné", ready: "Prêt ?",
     expectedAsk: "À quoi vous attendiez-vous ?", download: "Télécharger le rapport", cancel: "Annuler",
@@ -229,7 +230,14 @@ function applyLang() {
   $("sound-btn").textContent = soundOn ? t("soundOff") : t("soundOn");
   applyDebugUi();
   applyStartUi();
+  applySpeed();
   updateOverlay();
+}
+function applySpeed() {
+  const el = $("speed");
+  if (!el) return;
+  const ms = M ? M.sn_interval_ms() : 150;
+  el.textContent = t("speed").replace("%s", String(ms));
 }
 function applyDebugUi() {
   const b = $("debug-btn");
@@ -485,6 +493,7 @@ function draw() {
   }
   $("score").textContent = String(M.sn_score());
   $("length").textContent = String(M.sn_length());
+  applySpeed();
   $("turns").textContent = String(M.sn_turns());
   $("best-score").textContent = String(M.sn_best_score());
   $("best-length").textContent = String(M.sn_best_length());
