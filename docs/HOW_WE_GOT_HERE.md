@@ -143,6 +143,31 @@ gap” turns fall from 7,443 to 95, and ≥200-turn laps fall from 22 to
 measured on the 100-seed batch and made mean turns *worse*. See the
 README table.
 
+
+## v0.7 — eat a behind neighbour after the hold
+
+Robert’s v0.6 Auto-stop report on seeds 1/1 (stamp
+`v0.6 b20261126-1707 b17ab15`, Debug on) confirmed the 11,790-turn
+clear (score 2500, length 253, fitness 249988210). The hold had almost
+removed mid-game “food in a hole” laps, but a few late pellets still
+sat one cell beside the head and were not in the forward gap, so Auto
+walked a nearly full 252-lap instead of eating. The largest remaining
+share of the run was mid in-gap walking of the cycle (the price of not
+opening new holes).
+
+v0.7 keeps the 60/120 early in-gap path and the hold at length 100.
+From that length, if the pellet is a direct neighbour of the head but
+not in the forward gap, and the step is tail-safe, Auto eats it.
+In-gap side neighbours are still refused, so the hold does not start
+punching holes. On the same 1/1 seeds the clear drops to 11,042 turns;
+the first ten pellets stay at 146. The official 100-seed batch stays
+100/100 with mean 10,469.5 and median 10,399.0; first-10 is unchanged.
+A longer shortest-path “dive” into a hole was measured on the batch
+and could shave a few more mean turns, but caps of 6 or more livelocked
+on some seeds, and a second path search grew the wasm module by several
+kilobytes. The neighbour check keeps the module close to its v0.6 size.
+See the README table.
+
 ## Fitness, seeds, report, build
 
 - Fitness of a finished run: `score × 100000 − turns`. Length is not a

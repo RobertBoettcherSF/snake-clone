@@ -93,11 +93,19 @@ those “food not in the gap” chases, mostly mid and late game; in-gap
 chases were already close to a shortest path (692 turns vs BFS 656).
 
 From `Endgame_Hold_Length` (100), Auto therefore takes only
-`Cycle_Next` (and the omitted-cell one-off). Early in-gap shortest
-paths (length ≤ 60, blending until 120) are unchanged, so the first
-ten pellets stay as in v0.4/v0.5. Raising the midgame direct thresholds
-instead opened more holes and *increased* total turns on the 100-seed
-batch.
+`Cycle_Next` (and the omitted-cell one-off), plus one extra endgame
+rule added in v0.7: if the pellet is a **direct neighbour of the head
+but not in the forward gap**, and the step is tail-safe, Auto eats it.
+`Is_Tail_Safe` already refuses a 180-degree turn and requires that the
+new head can still reach the new tail after the eat, so a neighbour
+that would trap the snake is not taken. An in-gap side neighbour is
+left alone: taking it would be a cycle jump and would punch a new
+hole. This is a plain neighbour check, not a second path search.
+
+Early in-gap shortest paths (length ≤ 60, blending until 120) are
+unchanged, so the first ten pellets stay as in v0.4–v0.6. Raising the
+midgame direct thresholds instead opened more holes and *increased*
+total turns on the 100-seed batch.
 
 ## One-off for the omitted cell
 
@@ -134,4 +142,4 @@ The action log stores one integer per turn: `Code_Of(direction)`, plus
 a fixed array, cap 65536. New moves after the cap are dropped and
 `log_truncated` becomes true; the report still names the cap. A full
 23×11 clear under this player has been well under the cap (about 10–12k
-turns in the v0.6 batch, 18–19k in v0.3–v0.5).
+turns in the v0.6–v0.7 batches, 18–19k in v0.3–v0.5).

@@ -51,33 +51,33 @@ The cycle geometry, the gap rule, the report fields, and why v0.1 trapped
 itself are in `docs/ALGORITHM.md`. How the project arrived at 23×11 after
 shipping 20×20 by mistake is in `docs/HOW_WE_GOT_HERE.md`.
 
-## Auto-player batch (v0.5 vs v0.6)
+## Auto-player batch (v0.6 vs v0.7)
 
 Native runs of 100 seed pairs `(k, k)` for `k = 1 .. 100` on the same
 23×11 board, each played to a win, a death, or a 200 000-turn cap.
 `first10` is the number of turns used to eat the first 10 pellets.
-v0.5 is commit `76b2ab2` (the auto-player was unchanged from v0.4).
-Earlier 23×11 batches are in `docs/HOW_WE_GOT_HERE.md`.
+v0.6 is commit `b17ab15`. Earlier 23×11 batches, including v0.5, are
+in `docs/HOW_WE_GOT_HERE.md`.
 
-| | v0.5 (23×11) | v0.6 (23×11) |
+| | v0.6 (23×11) | v0.7 (23×11) |
 |---|---:|---:|
 | Mean score | 2500.0 | 2500.0 |
 | Median score | 2500.0 | 2500.0 |
 | Mean length | 253.0 | 253.0 |
 | Median length | 253.0 | 253.0 |
-| Mean turns | 18629.1 | 10682.8 |
-| Median turns | 18499.0 | 10584.0 |
+| Mean turns | 10682.8 | 10469.5 |
+| Median turns | 10584.0 | 10399.0 |
 | Mean first10 | 165.5 | 165.5 |
 | Median first10 | 164.0 | 164.0 |
 | Wins | 100 / 100 | 100 / 100 |
 
 Seeds **1/1**:
 
-| | v0.5 | v0.6 |
+| | v0.6 | v0.7 |
 |---|---:|---:|
 | Score | 2500 | 2500 |
 | Length | 253 | 253 |
-| Turns | 18396 | 11790 |
+| Turns | 11790 | 11042 |
 | First 10 pellets | 146 | 146 |
 | Result | won (board full) | won (board full) |
 
@@ -85,15 +85,15 @@ The default `./run-tests.sh` smoke asserts the grid is 23×11 (and not
 square) and requires seeds 1/1 to fill that board and terminate. The
 100-seed batch is `./run-batch.sh`.
 
-## Size (v0.5 → v0.6)
+## Size (v0.6 → v0.7)
 
-| | v0.5 | v0.6 |
+| | v0.6 | v0.7 |
 |---|---:|---:|
-| Ada `src/` lines | 1,749 | 1,762 |
-| of which `snake-auto.adb` | 636 | 643 |
+| Ada `src/` lines | 1,762 | 1,799 |
+| of which `snake-auto.adb` | 643 | 676 |
 | `web/template.html` lines | 688 | 688 |
-| `docs/index.html` | 54,416 bytes | 54,464 bytes |
-| Wasm module | 20,409 bytes | 20,444 bytes |
+| `docs/index.html` | 54,464 bytes | 55,324 bytes |
+| Wasm module | 20,444 bytes | 21,089 bytes |
 
 ## Build and test
 
@@ -123,7 +123,7 @@ Curl-verify the live URL and `version.txt` from raw GitHub before announcing.
 | Path | What it is |
 |---|---|
 | `src/snake.ads/.adb` | grid, snake, pellets, collisions, score, hashes, action log |
-| `src/snake-auto.ads/.adb` | 252-cycle, forward-gap, early in-gap shortest path, endgame hold, tail-reach auto-player |
+| `src/snake-auto.ads/.adb` | 252-cycle, forward-gap, early in-gap shortest path, endgame hold, behind-adjacent eat, tail-reach auto-player |
 | `src/snake-api.ads/.adb` | integer exports the page calls (`sn_*`) |
 | `src/last_chance_handler.adb` | reports file and line to the host if a check fails |
 | `tests/smoke.adb` | native `-gnata` smokes, including 23×11 and seeds 1/1 |

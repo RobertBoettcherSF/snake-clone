@@ -480,6 +480,39 @@ package body Snake.Auto is
 
       Head_P := W.Segments (1);
 
+      --  0. After the hold: eat a tail-safe adjacent pellet that sits
+      --     behind the head (not in the forward gap). In-gap side
+      --     neighbours are left alone so a jump cannot punch a hole.
+      --     Is_Tail_Safe already refuses a 180-degree turn and requires
+      --     that the new head can still reach the new tail.
+      if W.Length >= Endgame_Hold_Length then
+         declare
+            In_Gap : Boolean := False;
+         begin
+            if On_Cycle (Head_P)
+              and then On_Cycle (W.Segments (W.Length))
+              and then On_Cycle (W.Food)
+            then
+               In_Gap := In_Forward_Gap
+                 (Head_P, W.Food, W.Segments (W.Length), True);
+            end if;
+            if not In_Gap then
+               for D in Direction loop
+                  if Safe (D) then
+                     Next_P := Ahead (Head_P, D, Ok);
+                     if Ok
+                       and then Next_P.X = W.Food.X
+                       and then Next_P.Y = W.Food.Y
+                     then
+                        W.Pending := D;
+                        return;
+                     end if;
+                  end if;
+               end loop;
+            end if;
+         end;
+      end if;
+
       --  1. Early game: a shortest path that stays inside the forward
       --     gap, if a virtual run stays tail-safe. That keeps the body
       --     a forward cycle set so mid-game gap play still works. The
