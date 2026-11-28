@@ -183,6 +183,20 @@ Debug value already saved in the browser is kept; the full-speed Auto
 burst stays behind the Debug toggle. Labels are in en-GB, de, es and
 fr. See the README size table.
 
+
+## v0.9 — Get ready countdown, Start after Game over
+
+v0.9 does not change the Ada auto-player. After Game over, Start or
+Space begins a fresh human run with the same seeds; bests stay in
+the browser. Every new human game, and a resume from Pause, first
+shows **Get ready** and counts 3, 2, 1 on the board (about one
+second each). Auto still starts at once. Pause or Space during the
+countdown cancels it: back to the wait for a new game, or back to
+Paused if it was a resume. Arrows, WASD or a swipe during the
+countdown set the first heading. The overlay is plain text, with
+no animation, including when the system asks for reduced motion.
+Labels are in en-GB, de, es and fr. See the README size table.
+
 ## Fitness, seeds, report, build
 
 - Fitness of a finished run: `score × 100000 − turns`. Length is not a

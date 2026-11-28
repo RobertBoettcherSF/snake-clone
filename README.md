@@ -22,11 +22,18 @@ It does not decide where the snake turns or where a pellet lands.
 - Two seeds, both shown and editable: **pellet** placement and **behaviour**
   (auto-player tie-breaks only). Same seeds give the same run.
 - The page opens waiting. Nothing moves until **Start** or **Auto**.
-  Start becomes **Pause**; Pause returns the label to Start. Space
-  mirrors that button. **R** restarts and returns to the wait.
-  Arrows or WASD (same headings) and a swipe on a phone steer only
-  once a game has started. F9 pauses and downloads a report. Sound
-  off, en-GB / de / es / fr.
+  A human Start (and a resume from Pause) shows **Get ready** and
+  counts 3, 2, 1 on the board, about one second each, then the
+  snake moves. Auto starts at once, with no countdown. After
+  **Game over**, Start or Space begins a fresh run with the same
+  seeds; bests are kept. Start becomes **Pause**; Pause during a
+  countdown cancels it (back to the wait, or back to Paused if
+  it was a resume). Space mirrors that button. **R** restarts and
+  returns to the wait. Arrows or WASD (same headings) and a swipe
+  on a phone steer only once a game has started, and set the first
+  heading during the countdown. The countdown is plain text, with
+  no animation. F9 pauses and downloads a report. Sound off,
+  en-GB / de / es / fr.
 - **Auto** starts a run at the ordinary pace (including the length
   speed-up) and becomes **Stop** while auto-play is running. Stop, or
   a death or win during Auto, downloads a `poncelet-report` v1 file
@@ -91,17 +98,17 @@ The default `./run-tests.sh` smoke asserts the grid is 23×11 (and not
 square) and requires seeds 1/1 to fill that board and terminate. The
 100-seed batch is `./run-batch.sh`.
 
-## Size (v0.7 → v0.8)
+## Size (v0.8 → v0.9)
 
 The auto-player is unchanged from v0.7 (see the batch table above).
-v0.8 is a page change only.
+v0.9 is a page change only.
 
-| | v0.7 | v0.8 |
+| | v0.8 | v0.9 |
 |---|---:|---:|
 | Ada `src/` lines | 1,799 | 1,799 |
 | of which `snake-auto.adb` | 676 | 676 |
-| `web/template.html` lines | 688 | 725 |
-| `docs/index.html` | 55,324 bytes | 56,628 bytes |
+| `web/template.html` lines | 725 | 770 |
+| `docs/index.html` | 56,628 bytes | 58,440 bytes |
 | Wasm module | 21,089 bytes | 21,089 bytes |
 
 ## Build and test
