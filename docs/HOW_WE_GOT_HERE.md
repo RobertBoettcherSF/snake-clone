@@ -168,14 +168,30 @@ on some seeds, and a second path search grew the wasm module by several
 kilobytes. The neighbour check keeps the module close to its v0.6 size.
 See the README table.
 
+
+## v0.8 — Start/Pause, Debug off by default
+
+v0.8 does not change the Ada auto-player. Robert asked to bring Auto
+back to the ordinary pre-v0.5 pace and to wait for an explicit start.
+
+The page now opens paused: nothing moves until **Start** or **Auto**.
+Start becomes **Pause**, Space mirrors the button, and **R** restarts
+to the waiting state. WASD steers the same headings as the arrows,
+and only once a game has started. Debug is off on a fresh visit so
+Auto uses the length speed-up (150 ms down to a 50 ms floor). A
+Debug value already saved in the browser is kept; the full-speed Auto
+burst stays behind the Debug toggle. Labels are in en-GB, de, es and
+fr. See the README size table.
+
 ## Fitness, seeds, report, build
 
 - Fitness of a finished run: `score × 100000 − turns`. Length is not a
   term; it only grows by eating (10 points per pellet).
 - Pellet seed drives placement. Behaviour seed breaks auto-player ties
   only. Same seeds, same run.
-- Auto starts immediately. Stop, or a death or win during Auto, downloads
-  a `poncelet-report` v1 (see `docs/ALGORITHM.md` for the fields).
+- The page opens waiting. Start or Auto begins a run. Stop, or a death
+  or win during Auto, downloads a `poncelet-report` v1 (see
+  `docs/ALGORITHM.md` for the fields).
 - Native smoke: `./run-tests.sh` (`-gnata -gnatwa -gnatwe`, gnatmake, not
   `gprbuild -P`). Batch: `./run-batch.sh`. Wasm: `./build.sh`, with
   `ADAWEBPACK` defaulting to `~/toolchains/adawebpack-24` and never

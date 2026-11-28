@@ -21,18 +21,24 @@ It does not decide where the snake turns or where a pellet lands.
   so older 20×20 bests are not mixed in.
 - Two seeds, both shown and editable: **pellet** placement and **behaviour**
   (auto-player tie-breaks only). Same seeds give the same run.
-- **Auto** starts a run at once and becomes **Stop** while auto-play is
-  running. Stop, or a death or win during Auto, downloads a `poncelet-report`
-  v1 file (stamp, both seeds, score, length, turns, bests, fitness, action
-  log, state hash, grid size, death reason, enclosed-area size, log cap,
-  Debug toggle).
-- **Debug** is a toggle, on by default, remembered in the browser. With
-  Debug on, Auto runs at full speed (as many ticks as fit in about 12 ms
-  per animation frame, redraw once per frame) and shows a live moves/s
-  figure. Human play always uses the ordinary speed-up, even if Debug is
-  on. F9 still pauses and downloads a report.
-- Arrows or WASD, swipe on a phone. Space pauses, R restarts, F9 downloads
-  a report. Sound off, en-GB / de / es / fr.
+- The page opens waiting. Nothing moves until **Start** or **Auto**.
+  Start becomes **Pause**; Pause returns the label to Start. Space
+  mirrors that button. **R** restarts and returns to the wait.
+  Arrows or WASD (same headings) and a swipe on a phone steer only
+  once a game has started. F9 pauses and downloads a report. Sound
+  off, en-GB / de / es / fr.
+- **Auto** starts a run at the ordinary pace (including the length
+  speed-up) and becomes **Stop** while auto-play is running. Stop, or
+  a death or win during Auto, downloads a `poncelet-report` v1 file
+  (stamp, both seeds, score, length, turns, bests, fitness, action
+  log, state hash, grid size, death reason, enclosed-area size, log
+  cap, Debug toggle).
+- **Debug** is a toggle, off by default on a fresh visit, remembered
+  in the browser (a previously saved on or off is kept). With Debug
+  on, Auto runs at full speed (as many ticks as fit in about 12 ms
+  per animation frame, redraw once per frame) and shows a live
+  moves/s figure. Human play always uses the ordinary speed-up, even
+  if Debug is on.
 
 The auto-player uses only what a player can see. It follows a 252-cell
 near-cycle on the 23×11 board (253 is odd, so no Hamiltonian cycle; the
@@ -85,15 +91,18 @@ The default `./run-tests.sh` smoke asserts the grid is 23×11 (and not
 square) and requires seeds 1/1 to fill that board and terminate. The
 100-seed batch is `./run-batch.sh`.
 
-## Size (v0.6 → v0.7)
+## Size (v0.7 → v0.8)
 
-| | v0.6 | v0.7 |
+The auto-player is unchanged from v0.7 (see the batch table above).
+v0.8 is a page change only.
+
+| | v0.7 | v0.8 |
 |---|---:|---:|
-| Ada `src/` lines | 1,762 | 1,799 |
-| of which `snake-auto.adb` | 643 | 676 |
-| `web/template.html` lines | 688 | 688 |
-| `docs/index.html` | 54,464 bytes | 55,324 bytes |
-| Wasm module | 20,444 bytes | 21,089 bytes |
+| Ada `src/` lines | 1,799 | 1,799 |
+| of which `snake-auto.adb` | 676 | 676 |
+| `web/template.html` lines | 688 | 725 |
+| `docs/index.html` | 55,324 bytes | 56,628 bytes |
+| Wasm module | 21,089 bytes | 21,089 bytes |
 
 ## Build and test
 

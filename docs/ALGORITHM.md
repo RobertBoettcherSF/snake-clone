@@ -135,7 +135,9 @@ stamp, both seeds, `test_key`, state hash, action log, events, and
 - `enclosed_area` (free cells reachable from the head)
 - `grid_width`, `grid_height` (23 and 11)
 - `interval_ms`, `log_cap` (65536), `log_truncated`
-- `debug` (whether the Debug toggle was on; it only affects Auto speed)
+- `debug` (whether the Debug toggle was on; it only affects Auto speed.
+  From v0.8 the default on a fresh visit is off, so Auto uses the
+  ordinary length speed-up unless Debug is turned on)
 
 The action log stores one integer per turn: `Code_Of(direction)`, plus
 10 if the heading came from Auto (so 11..14 are auto moves). The log is
