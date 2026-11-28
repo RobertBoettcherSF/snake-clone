@@ -117,7 +117,7 @@ default values (see `docs/SPARK.md`).
 | Ada `src/` bytes | 44,328 | 47,149 |
 | of which `snake-auto.adb` lines | 505 | 534 |
 | `web/template.html` lines | 738 | 738 |
-| `docs/index.html` | 47,379 bytes | 46,366 bytes |
+| `docs/index.html` | 47,379 bytes | 46,431 bytes |
 | Wasm module | 13,431 bytes | 12,719 bytes |
 | GNATprove unproved checks | 46 | 1 |
 
