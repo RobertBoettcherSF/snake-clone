@@ -2,24 +2,24 @@
 Summary of SPARK analysis
 =========================
 
---------------------------------------------------------------------------------------------------------------
-SPARK Analysis results        Total         Flow                               Provers   Justified    Unproved
---------------------------------------------------------------------------------------------------------------
-Data Dependencies                 .            .                                     .           .           .
-Flow Dependencies                 .            .                                     .           .           .
-Initialization                   88           88                                     .           .           .
-Non-Aliasing                      1            1                                     .           .           .
-Run-time Checks                 121            .     92 (CVC5 14%, Z3 78%, altergo 7%)           .          29
-Assertions                        .            .                                     .           .           .
-Functional Contracts             31            .    16 (CVC5 17%, Z3 39%, altergo 44%)           .          15
-LSP Verification                  .            .                                     .           .           .
-Termination                      51           49                                     .           .           2
-Concurrency                       .            .                                     .           .           .
---------------------------------------------------------------------------------------------------------------
-Total                           292    138 (47%)                             108 (37%)           .    46 (16%)
+-----------------------------------------------------------------------------------------------------------------------
+SPARK Analysis results        Total         Flow                                         Provers   Justified   Unproved
+-----------------------------------------------------------------------------------------------------------------------
+Data Dependencies                 .            .                                               .           .          .
+Flow Dependencies                 .            .                                               .           .          .
+Initialization                   69           64                                          5 (Z3)           .          .
+Non-Aliasing                      1            1                                               .           .          .
+Run-time Checks                  91            .               91 (CVC5 75%, Z3 25%, altergo 0%)           .          .
+Assertions                       34            .                           34 (CVC5 75%, Z3 25%)           .          .
+Functional Contracts             43            .    42 (CVC5 91%, Trivial 3%, Z3 4%, altergo 1%)           .          1
+LSP Verification                  .            .                                               .           .          .
+Termination                      53           53                                               .           .          .
+Concurrency                       .            .                                               .           .          .
+-----------------------------------------------------------------------------------------------------------------------
+Total                           291    118 (41%)                                       172 (59%)           .     1 (0%)
 
 
-max steps used for successful proof: 3242
+max steps used for successful proof: 3163
 
 ============================
 Most difficult proved checks
@@ -32,34 +32,36 @@ Detailed analysis report
 ========================
 
 Analyzed 3 units
-in unit snake, 27 subprograms and packages out of 27 analyzed
+in unit snake, 29 subprograms and packages out of 29 analyzed
   Snake at snake.ads:8 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Ahead at snake.ads:108 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Cell at snake.ads:127 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Code_Of at snake.ads:103 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Dir_Of at snake.ads:104 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Fitness_Of at snake.ads:133 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Has_Escape at snake.ads:121 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Head at snake.ads:112 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Immediate_Fatal at snake.ads:118 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Init at snake.ads:135 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and not proved, 0 checks out of 4 proved
-  Snake.Interval_Ms at snake.ads:129 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (1 checks)
-  Snake.Mix at snake.adb:229 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Next_Random at snake.ads:98 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and not proved, 6 checks out of 7 proved
-  Snake.Note_Action at snake.ads:165 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (3 checks)
-  Snake.Occupies at snake.ads:115 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (1 checks)
-  Snake.Opposite at snake.ads:102 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Place_Food at snake.adb:164 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Reachable_Free at snake.ads:124 flow analyzed (0 errors, 1 checks, 0 warnings and 0 pragma Assume statements) and not proved, 2 checks out of 5 proved
-  Snake.Refresh_Bests at snake.ads:167 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Refresh_Hash at snake.ads:166 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and not proved, 16 checks out of 19 proved
-  Snake.Seed_Rng at snake.ads:97 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Set_Auto at snake.ads:151 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Set_Paused at snake.ads:150 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Set_Pending at snake.ads:149 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Slide at snake.ads:157 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (4 checks)
-  Snake.Step at snake.ads:153 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and not proved, 2 checks out of 7 proved
-  Snake.Step_To at snake.ads:105 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (6 checks)
+  Snake.Ahead at snake.ads:116 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Cell at snake.ads:134 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Code_Of at snake.ads:111 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Dir_Of at snake.ads:112 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Fitness_Of at snake.ads:140 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Has_Escape at snake.ads:128 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Has_Won at snake.ads:103 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Head at snake.ads:120 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Immediate_Fatal at snake.ads:125 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Init at snake.ads:142 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and not proved, 11 checks out of 12 proved
+  Snake.Interval_Ms at snake.ads:136 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (2 checks)
+  Snake.Mix at snake.adb:230 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Next_Random at snake.ads:106 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (6 checks)
+  Snake.Note_Action at snake.ads:173 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (3 checks)
+  Snake.Occupies at snake.ads:122 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Opposite at snake.ads:110 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Pellets at snake.ads:102 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Place_Food at snake.adb:162 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Reachable_Free at snake.ads:131 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (17 checks)
+  Snake.Refresh_Bests at snake.ads:180 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Refresh_Hash at snake.ads:174 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (2 checks)
+  Snake.Seed_Rng at snake.ads:105 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Set_Auto at snake.ads:158 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Set_Paused at snake.ads:157 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Set_Pending at snake.ads:156 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Slide at snake.ads:164 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (5 checks)
+  Snake.Step at snake.ads:160 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (14 checks)
+  Snake.Step_To at snake.ads:113 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (6 checks)
 in unit snake-api, 37 subprograms and packages out of 37 analyzed
   Snake.Api at snake-api.ads:3 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
   Snake.Api.Act at snake-api.ads:17 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (1 checks)
@@ -94,25 +96,25 @@ in unit snake-api, 37 subprograms and packages out of 37 analyzed
   Snake.Api.Score at snake-api.ads:31 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
   Snake.Api.Set_Auto at snake-api.ads:20 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
   Snake.Api.Set_Paused at snake-api.ads:23 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Api.Store_Error at snake-api.ads:89 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and not proved, 9 checks out of 10 proved
-  Snake.Api.Tick at snake-api.ads:26 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and not proved, 0 checks out of 1 proved
+  Snake.Api.Store_Error at snake-api.ads:89 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (5 checks)
+  Snake.Api.Tick at snake-api.ads:26 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (1 checks)
   Snake.Api.Turns at snake-api.ads:35 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
   Snake.Api.Won at snake-api.ads:47 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
 in unit snake-auto, 17 subprograms and packages out of 17 analyzed
   Snake.Auto at snake-auto.ads:1 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Auto.Apply_Step at snake-auto.adb:156 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Auto.Body_Hits at snake-auto.adb:106 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Auto.Can_Reach_Tail at snake-auto.adb:118 flow analyzed (0 errors, 1 checks, 0 warnings and 0 pragma Assume statements) and not proved, 4 checks out of 6 proved
-  Snake.Auto.Cell_In_Gap at snake-auto.adb:217 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and not proved, 0 checks out of 1 proved
-  Snake.Auto.Choose at snake-auto.ads:16 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and not proved, 23 checks out of 34 proved
-  Snake.Auto.Cycle_Index at snake-auto.ads:34 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (10 checks)
+  Snake.Auto.Apply_Step at snake-auto.adb:167 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (2 checks)
+  Snake.Auto.Body_Hits at snake-auto.adb:111 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Auto.Can_Reach_Tail at snake-auto.adb:123 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (13 checks)
+  Snake.Auto.Cell_In_Gap at snake-auto.adb:232 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (3 checks)
+  Snake.Auto.Choose at snake-auto.ads:16 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (16 checks)
+  Snake.Auto.Cycle_Index at snake-auto.ads:34 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (11 checks)
   Snake.Auto.Cycle_Next at snake-auto.ads:38 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (2 checks)
-  Snake.Auto.Direct_Move at snake-auto.adb:290 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Auto.Forward_Dist at snake-auto.adb:91 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and not proved, 1 checks out of 4 proved
-  Snake.Auto.Gap_Move at snake-auto.adb:355 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Auto.In_Forward_Gap at snake-auto.adb:97 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and not proved, 2 checks out of 8 proved
-  Snake.Auto.Is_Tail_Safe at snake-auto.adb:180 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and not proved, 0 checks out of 3 proved
+  Snake.Auto.Direct_Move at snake-auto.adb:316 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (6 checks)
+  Snake.Auto.Forward_Dist at snake-auto.adb:91 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (5 checks)
+  Snake.Auto.Gap_Move at snake-auto.adb:383 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Auto.In_Forward_Gap at snake-auto.adb:100 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (2 checks)
+  Snake.Auto.Is_Tail_Safe at snake-auto.adb:193 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (1 checks)
   Snake.Auto.On_Cycle at snake-auto.ads:31 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Auto.Pick_Tied at snake-auto.adb:192 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Auto.Shortest_In_Gap at snake-auto.adb:230 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
-  Snake.Auto.Take_Safe_Step at snake-auto.adb:332 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Auto.Pick_Tied at snake-auto.adb:207 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)
+  Snake.Auto.Shortest_In_Gap at snake-auto.adb:246 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (23 checks)
+  Snake.Auto.Take_Safe_Step at snake-auto.adb:360 flow analyzed (0 errors, 0 checks, 0 warnings and 0 pragma Assume statements) and proved (0 checks)

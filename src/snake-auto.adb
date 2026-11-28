@@ -88,7 +88,10 @@ is
       end if;
    end Cycle_Next;
 
-   function Forward_Dist (From, To : Position) return Integer is
+   function Forward_Dist (From, To : Position) return Integer
+     with Pre  => On_Cycle (From) and then On_Cycle (To),
+          Post => Forward_Dist'Result in 0 .. Cycle_Cells - 1
+   is
       D : constant Integer := Cycle_Index (To) - Cycle_Index (From);
    begin
       return (if D < 0 then D + Cycle_Cells else D);
@@ -96,6 +99,8 @@ is
 
    function In_Forward_Gap
      (Head_P, C, Tail_P : Position; Eating : Boolean) return Boolean
+     with Pre => On_Cycle (Head_P) and then On_Cycle (C)
+                 and then On_Cycle (Tail_P)
    is
       To_C : constant Integer := Forward_Dist (Head_P, C);
       To_T : constant Integer := Forward_Dist (Head_P, Tail_P);
@@ -116,11 +121,10 @@ is
    end Body_Hits;
 
    function Can_Reach_Tail
-     (Segs : Body_Array; Len : Length_Count) return Boolean
-     with Pre => Len >= 2
+     (Segs : Body_Array; Len : Body_Length) return Boolean
    is
       Visited : Occupied_Grid := [others => [others => False]];
-      Queue   : array (1 .. Grid_Cells) of Position;
+      Queue   : Cell_Queue with Relaxed_Initialization;
       Head_Q  : Integer := 1;
       Tail_Q  : Integer := 2;
       Cur, Nxt : Position;
@@ -132,10 +136,17 @@ is
       end if;
       Queue (1) := Segs (1);
       Visited (Segs (1).X, Segs (1).Y) := True;
-      while Head_Q < Tail_Q loop
+      for Iter in 1 .. Grid_Cells loop
+         pragma Loop_Invariant
+           (Head_Q = Iter and then Tail_Q in 2 .. 4 * Iter - 2
+            and then (for all I in 1 .. Tail_Q - 1 => Queue (I)'Initialized));
+         exit when Head_Q >= Tail_Q;
          Cur := Queue (Head_Q);
          Head_Q := Head_Q + 1;
          for D in Direction loop
+            pragma Loop_Invariant
+              (Tail_Q in 2 .. 4 * Iter - 2 + Direction'Pos (D)
+               and then (for all I in 1 .. Tail_Q - 1 => Queue (I)'Initialized));
             Ahead (Cur, D, Nxt, Ok);
             if Ok and then not Visited (Nxt.X, Nxt.Y) then
                if Nxt = Segs (Len) then
@@ -155,10 +166,12 @@ is
    --  Move the head of Segs one step in D, as Snake.Step would.
    procedure Apply_Step
      (Segs   : in out Body_Array;
-      Len    : in out Length_Count;
+      Len    : in out Body_Length;
       D      : Direction;
       Food   : Position;
       Result : out Step_Result)
+     with Pre  => Len < Grid_Cells,
+          Post => Len = (if Result = Ate_Food then Len'Old + 1 else Len'Old)
    is
       Ok     : Boolean;
       Next_P : Position;
@@ -177,9 +190,11 @@ is
       end if;
    end Apply_Step;
 
-   function Is_Tail_Safe (W : World; D : Direction) return Boolean is
+   function Is_Tail_Safe (W : World; D : Direction) return Boolean
+     with Pre => not Has_Won (W)
+   is
       Segs   : Body_Array := W.Segments;
-      Len    : Length_Count := W.Length;
+      Len    : Body_Length := W.Length;
       Result : Step_Result;
    begin
       if D = Opposite (W.Dir) then
@@ -196,7 +211,7 @@ is
       Fallback  : Direction)
    is
       Pick : Integer;
-      Seen : Integer := 0;
+      Seen : Natural := 0;
    begin
       W.Pending := Fallback;
       if Tie_Count <= 1 then
@@ -221,6 +236,7 @@ is
       --  Never jump past the pellet on the cycle. The path may cut across
       --  empty gap cells that still lie at or before the pellet.
       return On_Cycle (Head_P) and then On_Cycle (Tail_P) and then On_Cycle (P)
+        and then On_Cycle (W.Food)
         and then In_Forward_Gap (Head_P, P, Tail_P, P = W.Food)
         and then Forward_Dist (Head_P, P) <= Forward_Dist (Head_P, W.Food);
    end Cell_In_Gap;
@@ -229,9 +245,10 @@ is
    --  headings from the head; Found is False if the pellet is unreachable.
    procedure Shortest_In_Gap
      (W : World; Path : out Dir_Path; Steps : out Integer; Found : out Boolean)
+     with Post => Steps in 0 .. Grid_Cells
    is
       Visited : Occupied_Grid := [others => [others => False]];
-      Queue   : array (1 .. Grid_Cells) of Position;
+      Queue   : Cell_Queue with Relaxed_Initialization;
       Came    : array (Cell_X, Cell_Y) of Direction :=
         [others => [others => Right]];
       Rev     : Dir_Path := [others => Right];
@@ -240,7 +257,7 @@ is
       Start   : constant Position := W.Segments (1);
       Cur, Nxt : Position;
       Ok      : Boolean;
-      I       : Integer;
+      I       : Integer := 0;
    begin
       Steps := 0;
       Path := [others => Right];
@@ -250,10 +267,17 @@ is
       end if;
       Queue (1) := Start;
       Visited (Start.X, Start.Y) := True;
-      while Head_Q < Tail_Q loop
+      for Iter in 1 .. Grid_Cells loop
+         pragma Loop_Invariant
+           (Head_Q = Iter and then Tail_Q in 2 .. 4 * Iter - 2
+            and then (for all I in 1 .. Tail_Q - 1 => Queue (I)'Initialized));
+         exit when Head_Q >= Tail_Q;
          Cur := Queue (Head_Q);
          Head_Q := Head_Q + 1;
          for D in Direction loop
+            pragma Loop_Invariant
+              (Tail_Q in 2 .. 4 * Iter - 2 + Direction'Pos (D)
+               and then (for all I in 1 .. Tail_Q - 1 => Queue (I)'Initialized));
             Ahead (Cur, D, Nxt, Ok);
             if Ok
               and then not Visited (Nxt.X, Nxt.Y)
@@ -264,11 +288,13 @@ is
                Came (Nxt.X, Nxt.Y) := D;
                if Nxt = W.Food then
                   Cur := Nxt;
-                  I := 0;
-                  while Cur /= Start loop
-                     I := I + 1;
-                     Rev (I) := Came (Cur.X, Cur.Y);
-                     Cur := Step_To (Cur, Opposite (Rev (I)));
+                  --  The walk back has at most Grid_Cells - 1 steps.
+                  for K in 1 .. Grid_Cells loop
+                     pragma Loop_Invariant (I = K - 1);
+                     exit when Cur = Start;
+                     Rev (K) := Came (Cur.X, Cur.Y);
+                     Cur := Step_To (Cur, Opposite (Rev (K)));
+                     I := K;
                   end loop;
                   Steps := I;
                   for K in 1 .. Steps loop
@@ -292,12 +318,13 @@ is
       Safe  : Dir_Flags;
       Found : out Boolean;
       Move  : out Direction)
+     with Pre => not Has_Won (W)
    is
       Path   : Dir_Path;
       Steps  : Integer;
       Reached : Boolean;
       Segs   : Body_Array := W.Segments;
-      Len    : Length_Count := W.Length;
+      Len    : Body_Length := W.Length;
       Result : Step_Result;
    begin
       Found := False;
@@ -317,6 +344,7 @@ is
          return;
       end if;
       for S in 1 .. Steps loop
+         pragma Loop_Invariant (Len = W.Length);
          Apply_Step (Segs, Len, Path (S), W.Food, Result);
          if Result = Blocked or else not Can_Reach_Tail (Segs, Len) then
             return;
@@ -374,6 +402,7 @@ is
       To_Tail := Forward_Dist (Head_P, Tail_P);
       Best_D := Cycle_Next (Head_P);
       for D in Direction loop
+         pragma Loop_Invariant (Tie_Count <= Direction'Pos (D));
          if Safe (D) then
             Ahead (Head_P, D, Next_P, Ok);
             if Ok

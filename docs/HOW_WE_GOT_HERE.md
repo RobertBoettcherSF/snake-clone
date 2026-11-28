@@ -228,6 +228,22 @@ reads `sn_last_event`. The proof push is a separate job; see
 `docs/SPARK.md`. See the README size table (the wasm module shrank by
 more than a third).
 
+## v1.2 — SPARK Silver
+
+The 29 open run-time checks from v1.1 are closed in code, with no
+`Annotate`, `Assume`, suppression, clamp or fallback. The types do most
+of it: the RNG state is a `Seed_Value`, `Length` runs 3 .. 253, and
+`Pellets` and `Won` stopped being fields because they follow from
+`Length`. The three breadth-first searches became bounded `for` loops
+with invariants (which also proved the two termination checks), and
+`Cycle_Index`/`Forward_Dist` got their on-cycle preconditions and a
+range post. Seeds 1/1 still take 11,042 turns and the 100-seed batch is
+unchanged; a 200-run sweep matched v1.1 hash for hash. One lesson: the
+first version of the larger queue made the wasm module 49 KB because
+`Position` had default values, so `Position` lost them and the queues
+use `Relaxed_Initialization` (12.7 KB again). Open: one `Init`
+postcondition, for Gold (`docs/SPARK.md`).
+
 ## Fitness, seeds, report, build
 
 - Fitness of a finished run: `score × 100000 − turns`. Length is not a

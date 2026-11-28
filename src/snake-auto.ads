@@ -14,7 +14,7 @@ is
    Endgame_Hold_Length : constant := 100;
 
    procedure Choose (W : in out World)
-     with Pre => W.Alive and then W.Length >= 1;
+     with Pre => W.Alive and then not Has_Won (W);
    --  Sets W.Pending using only what a player can see.
    --  A move is taken only if the new head can still reach the new tail
    --  (BFS), except a last-pellet eat that fills the board (a win).
@@ -32,7 +32,7 @@ is
    --  True if P is one of the 252 cells of the near-cycle (not Omitted_Cell).
 
    function Cycle_Index (P : Position) return Integer
-     with Pre => On_Cycle (P);
+     with Pre => On_Cycle (P), Post => Cycle_Index'Result in 0 .. Cycle_Cells - 1;
    --  0 .. Cycle_Cells-1, in cycle order.
 
    function Cycle_Next (P : Position) return Direction

@@ -16,9 +16,9 @@ is
    begin
       Error_Line_Store := Line;
       Error_Len := N;
-      if N > 0 then
-         Error_Text (1 .. N) := Text (Text'First .. Text'First + N - 1);
-      end if;
+      for I in 1 .. N loop
+         Error_Text (I) := Text (Text'First + (I - 1));
+      end loop;
    end Store_Error;
 
    function Flag (B : Boolean) return I32 is (if B then 1 else 0);
@@ -63,7 +63,9 @@ is
 
    procedure Tick is
    begin
-      if The_World.Alive and then not The_World.Paused then
+      if The_World.Alive and then not Has_Won (The_World)
+        and then not The_World.Paused
+      then
          if The_World.Auto_On then
             Snake.Auto.Choose (The_World);
          end if;
@@ -81,7 +83,7 @@ is
    function Fitness return I32 is
      (I32 (Fitness_Of (The_World.Score, The_World.Turns)));
    function Alive return I32 is (Flag (The_World.Alive));
-   function Won return I32 is (Flag (The_World.Won));
+   function Won return I32 is (Flag (Has_Won (The_World)));
    function Auto_On return I32 is (Flag (The_World.Auto_On));
    function Paused return I32 is (Flag (The_World.Paused));
    function Pellet_Seed return I32 is (I32 (The_World.Pellet_Seed));

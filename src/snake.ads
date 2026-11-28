@@ -27,6 +27,7 @@ is
    subtype Cell_X is Integer range 1 .. Grid_Width;
    subtype Cell_Y is Integer range 1 .. Grid_Height;
    subtype Length_Count is Integer range 0 .. Grid_Cells;
+   subtype Body_Length is Integer range Start_Length .. Grid_Cells;
    subtype Score_Value is Integer range 0 .. Points_Per_Food * Grid_Cells;
    subtype Turn_Count is Integer range 0 .. 1_000_000;
    subtype Seed_Value is Integer range 0 .. 2_147_483_647;
@@ -39,15 +40,19 @@ is
    type Cell_Kind is (Empty, Body_Cell, Head_Cell, Pellet);
 
    type Position is record
-      X : Cell_X := 1;
-      Y : Cell_Y := 1;
+      X : Cell_X;
+      Y : Cell_Y;
    end record;
 
    type Body_Array is array (1 .. Grid_Cells) of Position;
+   --  Breadth-first queues: a cell is dequeued at most once per search and
+   --  each dequeue enqueues at most four cells, so this never overruns.
+   Queue_Cells : constant := 4 * Grid_Cells + 2;
+   type Cell_Queue is array (1 .. Queue_Cells) of Position;
    type Log_Array is array (Log_Slot) of Integer;
 
    type Rng_State is record
-      State : Integer := 1;
+      State : Seed_Value := 1;
    end record;
 
    type Event_Kind is (None, Moved, Ate, Died, Won);
@@ -67,13 +72,12 @@ is
 
    type World is record
       Segments        : Body_Array := [others => (1, 1)];
-      Length          : Length_Count := Start_Length;
+      Length          : Body_Length := Start_Length;
       Food            : Position := (1, 1);
       Dir             : Direction := Start_Dir;
       Pending         : Direction := Start_Dir;
       Score           : Score_Value := 0;
       Turns           : Turn_Count := 0;
-      Pellets         : Length_Count := 0;
       Best_Score      : Score_Value := 0;
       Best_Turns      : Turn_Count := 0;
       Best_Length     : Length_Count := 0;
@@ -82,7 +86,6 @@ is
       Pellet_Rng      : Rng_State := (State => 1);
       Behaviour_Rng   : Rng_State := (State => 1);
       Alive           : Boolean := True;
-      Won             : Boolean := False;
       Paused          : Boolean := False;
       Auto_On         : Boolean := False;
       Log             : Log_Array := [others => 0];
@@ -91,8 +94,13 @@ is
       Hash            : Integer := 0;
       Last_Event      : Event_Kind := None;
       Death_Reason    : Death_Cause := None;
-      Enclosed_Area   : Integer := 0;
+      Enclosed_Area   : Natural := 0;
    end record;
+
+   --  Both follow from Length: every pellet eaten adds one cell, and the
+   --  board is won exactly when the snake fills all of it.
+   function Pellets (W : World) return Natural is (W.Length - Start_Length);
+   function Has_Won (W : World) return Boolean is (W.Length = Grid_Cells);
 
    procedure Seed_Rng (R : out Rng_State; Seed : Seed_Value);
    procedure Next_Random
@@ -109,8 +117,7 @@ is
      (P : Position; D : Direction; Next : out Position; Valid : out Boolean);
    --  Next is Step_To (P, D); Valid is False when that is off the grid.
 
-   function Head (W : World) return Position
-     with Pre => W.Length >= 1;
+   function Head (W : World) return Position;
 
    function Occupies
      (W : World; P : Position; Ignore_Tail : Boolean) return Boolean;
@@ -121,7 +128,7 @@ is
    function Has_Escape (W : World) return Boolean;
    --  True if at least one heading is not Immediate_Fatal.
 
-   function Reachable_Free (W : World) return Integer;
+   function Reachable_Free (W : World) return Natural;
    --  Empty and pellet cells reachable from the head without crossing the body.
 
    function Cell (W : World; X : Cell_X; Y : Cell_Y) return Cell_Kind;
@@ -142,7 +149,7 @@ is
      with Post =>
        W.Length = Start_Length
        and W.Alive
-       and not W.Won
+       and not Has_Won (W)
        and W.Score = 0
        and W.Turns = 0;
 
@@ -156,14 +163,20 @@ is
 
    procedure Slide
      (Segs : in out Body_Array;
-      Len  : in out Length_Count;
+      Len  : in out Body_Length;
       Next : Position;
       Grow : Boolean)
-     with Pre => Len >= 1 and then (if Grow then Len < Grid_Cells);
+     with Pre  => (if Grow then Len < Grid_Cells),
+          Post => Len = (if Grow then Len'Old + 1 else Len'Old);
    --  Move the head to Next and shift the body; Grow keeps the tail cell.
 
    procedure Note_Action (W : in out World; D : Direction; From_Auto : Boolean);
-   procedure Refresh_Hash (W : in out World);
+   procedure Refresh_Hash (W : in out World)
+     with Post => W.Length = W'Old.Length
+                  and W.Alive = W'Old.Alive
+                  and W.Score = W'Old.Score
+                  and W.Turns = W'Old.Turns;
+   --  Only Hash changes.
    procedure Refresh_Bests (W : in out World);
 
 end Snake;

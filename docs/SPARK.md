@@ -1,5 +1,9 @@
 # SPARK roadmap
 
+**Status: Silver (v1.2).** Flow analysis is clean and every run-time
+check is proved: no overflow, range, index, division or precondition
+failure is left. One functional-contract check is open (Gold, below).
+
 `SPARK_Mode` is on for `Snake`, `Snake.Auto` and `Snake.Api` (spec and
 body). GNATprove accepts all three. `last_chance_handler` is wasm glue
 with an address clause, so it stays outside SPARK and is not in
@@ -9,7 +13,7 @@ suppressed check or warning anywhere (the report counts 0 assumptions).
 Run it with `./run-prove.sh` (needs `gnatprove` on `PATH`; it never
 downloads a toolchain). The run below used GNATprove FSF 16.1.0 (Why3
 1.8.2, CVC5 1.3.2, Z3 4.15.4, Alt-Ergo 2.6.1), `--mode=all --level=2
---timeout=10`, about three minutes wall time. The full report is kept
+--timeout=10`, about 30 s wall time on this box. The full report is kept
 in `docs/gnatprove.out`.
 
 ## What GNATprove rejected, and the fix
@@ -31,71 +35,102 @@ result. Both are fixed: `Safe` is an iterated aggregate and the
 backtrack uses `Step_To`. Flow analysis now has 0 errors and 0
 warnings.
 
-## Current counts (v1.1)
+## Counts: v1.1 and v1.2
 
-| Check class | Total | Flow | Provers | Unproved |
+| Check class | v1.1 total | v1.1 unproved | v1.2 total | v1.2 unproved |
 |---|---:|---:|---:|---:|
-| Initialization | 88 | 88 | – | 0 |
-| Non-aliasing | 1 | 1 | – | 0 |
-| Run-time checks (AoRTE) | 121 | – | 92 | 29 |
-| Functional contracts | 31 | – | 16 | 15 |
-| Termination | 51 | 49 | – | 2 |
-| **Total** | **292** | **138** | **108** | **46** |
+| Initialization (flow and provers) | 88 | 0 | 69 | 0 |
+| Non-aliasing | 1 | 0 | 1 | 0 |
+| Run-time checks (AoRTE) | 121 | **29** | 91 | **0** |
+| Assertions (loop invariants) | – | – | 34 | 0 |
+| Functional contracts | 31 | 15 | 43 | **1** |
+| Termination | 51 | 2 | 53 | **0** |
+| **Total** | **292** | **46** | **291** | **1** |
 
-Flow-only (`--mode=flow`): 140 checks, 138 proved, 2 unproved (the
-termination ones below). Unproved by unit: `snake-auto.adb` 27,
-`snake.adb` 16, `snake-api.adb` 2, `snake.ads` 1. GNATprove rates four
-of them "high" (likely real gaps rather than prover limits):
+v1.2: 118 checks by flow, 172 by the provers (CVC5, Z3, Alt-Ergo), 1
+unproved, 0 justified, 0 assumptions. The totals do not line up row by
+row because GNATprove inlines and unrolls small local subprograms and
+counts the pieces; read the unproved column. Full report:
+`docs/gnatprove.out`.
 
-- `Rng_State.State` is a plain `Integer`, so `Unsigned_32 (R.State)`
-  can fail (`Next_Random`, `snake.adb`).
-- `Forward_Dist` calls `Cycle_Index` (precondition `On_Cycle`) without
-  proving its arguments are on the cycle (`snake-auto.adb`, line 92;
-  eight more medium items on the same line).
-- `W.Segments (W.Length)` in `Cell_In_Gap`: `Length` is not known to be
-  at least 1 (`snake-auto.adb`).
-- `Text'First + N` in `Store_Error` can overflow for a pathological
-  string (`snake-api.adb`).
+## How the 29 run-time checks were closed (v1.2)
+
+No `Annotate`, `Assume`, suppression, clamp or fallback was added. Every
+change keeps seeds 1/1 at 11,042 turns (state hash `2cf1315f`) and the
+100-seed batch at mean 10469.5, 100/100 wins; a 200-run sweep (seeds k/k
+and k/k+7) matched v1.1 turn for turn and hash for hash.
+
+The four "high" items:
+
+- `Rng_State.State` is now a `Seed_Value` (0 .. 2^31 - 1), so
+  `Unsigned_32 (R.State)` cannot fail and `Next_Random` keeps the range.
+- `Cycle_Index` has the post `0 .. Cycle_Cells - 1`; `Forward_Dist` and
+  `In_Forward_Gap` require their arguments `On_Cycle`, and the callers
+  (`Cell_In_Gap`, `Gap_Move`, `Direct_Move`) establish it. `Cell_In_Gap`
+  now also tests `On_Cycle (W.Food)` before measuring to it; that case
+  was already excluded by its caller, so nothing changes.
+- `World.Length` is a `Body_Length` (3 .. 253), so `W.Segments
+  (W.Length)`, `Len - 1` and the `Slide` precondition are free.
+- `Store_Error` copies with `Text'First + (I - 1)` instead of forming
+  `Text'First + N`.
+
+Three further changes did most of the rest:
+
+- **Derived state.** `World.Pellets` and `World.Won` were redundant: a
+  pellet adds one cell, and the board is won exactly when the snake
+  fills it. They are now `Pellets (W)` and `Has_Won (W)`, computed from
+  `Length` (the hash mixes the same values). With that, `Step` knows a
+  growing move happens only below 253 cells, and `Choose` requires
+  `not Has_Won (W)`; `Tick` checks it before calling it.
+- **Bounded BFS.** The three searches (`Reachable_Free`,
+  `Can_Reach_Tail`, `Shortest_In_Gap`) are `for Iter in 1 .. Grid_Cells`
+  loops that exit when the queue is empty. Every cell is dequeued at
+  most once, so the bound is never the reason a search stops; it gives
+  `Head_Q = Iter` and `Tail_Q <= 4 * Iter - 2` as invariants, which is
+  why the queue (`Cell_Queue`) has `4 * Grid_Cells + 2` slots. The
+  walk back in `Shortest_In_Gap` is bounded the same way. This also
+  proves termination, so the two termination checks closed with it.
+- **Counters.** `Empty_Count`, `Seen` and `Tie_Count` have loop
+  invariants bounding them by the cells or directions scanned so far;
+  `Mix` takes a `Natural`, `Enclosed_Area` is a `Natural`, and
+  `Apply_Step`/`Slide` carry the posts that say how `Len` changes.
+
+`Position` lost its default values (`Segments` and `Food` still have
+them) and the queues use `Relaxed_Initialization`, which is a SPARK
+aspect the prover checks (`Queue (I)'Initialized` is in the loop
+invariants). Default-initialising the larger queue made the wasm
+module 49,443 bytes; without it the module is 12,719.
+
+The native test builds pass `-gnatec=tests/native.adc` (loop invariants
+ignored at run time; contracts and assertions stay on) because the
+`'Initialized` quantifiers made the 100-seed batch more than ten times slower.
+
+## What is not closed
+
+One check, a Gold item: the `Init` postcondition `W.Alive`. `Place_Food`
+clears `Alive` when it finds no empty cell, and proving there is one on
+a fresh three-cell snake needs a count of free cells (a statement about
+body distinctness, see Gold 3). Nothing at run time depends on it.
 
 ## Order of work
 
-**Bronze** (flow, no errors) holds today. Keep it green: run
-`./run-prove.sh --mode=flow` before every commit.
-
-**Silver** (no run-time errors), target 0 unproved of the 29 + 2:
-
-1. Types first. Give `Rng_State.State` a `Seed_Value`-like range and a
-   `Next_Random` post that keeps it; give `Cycle_Index` a post
-   (`0 .. Cycle_Cells - 1`) and put `On_Cycle` preconditions on
-   `Forward_Dist`, `In_Forward_Gap` and `Cell_In_Gap`, then discharge
-   them at the call sites in `Choose`/`Gap_Move`/`Direct_Move`. This
-   clears the "precondition" and `Cycle_Index (To) - Cycle_Index (From)`
-   overflow items (about 20).
-2. A World validity predicate (`Length in Start_Length .. Grid_Cells`,
-   `Pellets <= Length - Start_Length`, `Log_Count <= Max_Log`) as a
-   `Pre`/`Post` on `Init`, `Step`, `Place_Food`, `Slide`, `Choose`.
-   This clears `W.Length >= 1`, `Len - 1`, `W.Pellets + 1` and the
-   `Best_*` range items.
-3. Loop variants and invariants on the three BFS loops
-   (`Reachable_Free`, `Can_Reach_Tail`, `Shortest_In_Gap`): `Head_Q`
-   increases and stays below `Tail_Q <= Grid_Cells + 1`. This settles
-   the two termination checks and the `Queue`/`Count`/`Tail_Q`/`I`
-   index and overflow checks. Same pattern for `Place_Food`
-   (`Seen`, `Empty_Count`) and `Pick_Tied` (`Tie_Count`).
-4. Bound the scores in `Gap_Move` (`10_000 * Score`, `Score <=
-   Cycle_Cells`) and `Store_Error` (`Text'First + N`).
+**Bronze** (flow, no errors) and **Silver** (no run-time errors) hold.
+Keep them green: run `./run-prove.sh` before every commit; it takes
+about half a minute.
 
 **Gold** (functional correctness), in this order:
 
-1. `Init`: `W.Length = Start_Length` (today's unproved post) needs a
-   `Place_Food` post that it never changes the length.
+1. `Init`: `W.Alive` (the one open check) needs "the board has an empty
+   cell" for a short snake; add `Place_Food` a post that it never
+   changes the length or the body, so the `Init` post chains through.
 2. `Slide` and `Step`: head moves to the next cell, length grows by one
-   exactly when a pellet is eaten, `Turns` never decreases, a dead or
-   won world does not move. Prove `Apply_Step` agrees with `Step` on a
-   copy (a ghost lemma), so the auto-player's look-ahead is the real
-   rule.
+   exactly when a pellet is eaten (`Slide` already says so), `Turns`
+   never decreases, a dead or won world does not move. Prove
+   `Apply_Step` agrees with `Step` on a copy (a ghost lemma), so the
+   auto-player's look-ahead is the real rule.
 3. Body distinctness and "food is not on the body" as a World invariant
-   kept by `Step`.
+   kept by `Step`. With it, `Has_Won` and "empty cells = 253 - Length"
+   become theorems instead of conventions.
 4. `Choose`: the heading it sets is never the opposite of `W.Dir`
    (the smoke test's "auto never reverses", proved), and a heading it
    takes is `Is_Tail_Safe`.

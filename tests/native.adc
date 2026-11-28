@@ -1,0 +1,4 @@
+--  Native test builds run every contract (-gnata) but skip the BFS loop
+--  invariants: their "Queue (I)'Initialized" quantifiers cost O(n) per
+--  step and gnatprove already proves them (docs/SPARK.md).
+pragma Assertion_Policy (Loop_Invariant => Ignore);

@@ -70,12 +70,12 @@ begin
       Set_Auto (W, True);
       Guard := 0;
       First10 (I) := 0;
-      while W.Alive and then not W.Won and then Guard < Max_Ticks loop
+      while W.Alive and then not Has_Won (W) and then Guard < Max_Ticks loop
          Snake.Auto.Choose (W);
          Note_Action (W, W.Pending, True);
          Step (W);
          Guard := Guard + 1;
-         if First10 (I) = 0 and then W.Pellets >= 10 then
+         if First10 (I) = 0 and then Pellets (W) >= 10 then
             First10 (I) := Integer (W.Turns);
          end if;
       end loop;
@@ -89,7 +89,7 @@ begin
       Sum_L := Sum_L + Long_Integer (W.Length);
       Sum_T := Sum_T + Long_Integer (W.Turns);
       Sum_F := Sum_F + Long_Integer (First10 (I));
-      if W.Won then
+      if Has_Won (W) then
          Wins := Wins + 1;
       elsif Guard >= Max_Ticks then
          Caps := Caps + 1;
@@ -107,7 +107,7 @@ begin
             & " score" & Integer'Image (W.Score)
             & " length" & Integer'Image (W.Length)
             & " turns" & Integer'Image (W.Turns)
-            & " won=" & Boolean'Image (W.Won)
+            & " won=" & Boolean'Image (Has_Won (W))
             & " reason=" & Death_Cause'Image (W.Death_Reason)
             & " area" & Integer'Image (W.Enclosed_Area));
          Flush;

@@ -6,6 +6,9 @@ self-contained page.
 
 **Live page:** https://robertboettchersf.github.io/snake-clone/
 
+[![SPARK Silver](https://img.shields.io/badge/SPARK-Silver-silver)](docs/SPARK.md)
+GNATprove: no run-time errors possible in the Ada core (1 Gold-level check open).
+
 The Ada core talks to the page with integers only. JavaScript draws the
 canvas, wires keys, swipes and buttons, and writes the F9 / Auto-stop report.
 It does not decide where the snake turns or where a pellet lands.
@@ -99,22 +102,24 @@ The default `./run-tests.sh` smoke asserts the grid is 23×11 (and not
 square) and requires seeds 1/1 to fill that board and terminate. The
 100-seed batch is `./run-batch.sh`.
 
-## Size (v1.0 → v1.1)
+## Size (v1.1 → v1.2)
 
-v1.1 is a simplification and SPARK-prep release. The auto-player and
-the page behave as in v1.0: seeds 1/1 still win in 11,042 turns (state
-hash `2cf1315f`), and the 100-seed batch is unchanged (mean 10469.5,
-median 10399.0, 100/100). A 200-run sweep (seeds k/k and k/k+7) matched
-v1.0 turn for turn, hash for hash.
+v1.2 is the SPARK Silver release. Nothing visible changes: seeds 1/1
+still win in 11,042 turns (state hash `2cf1315f`), the 100-seed batch is
+unchanged (mean 10469.5, median 10399.0, 100/100) and a 200-run sweep
+matched v1.1 turn for turn, hash for hash. The Ada grew by contracts and
+loop invariants; the wasm module got smaller because `Position` lost its
+default values (see `docs/SPARK.md`).
 
-| | v1.0 | v1.1 |
+| | v1.1 | v1.2 |
 |---|---:|---:|
-| Ada `src/` lines | 1,799 | 1,348 |
-| Ada `src/` bytes | 54,320 | 44,328 |
-| of which `snake-auto.adb` lines | 676 | 505 |
-| `web/template.html` lines | 779 | 738 |
-| `docs/index.html` | 58,884 bytes | 47,379 bytes |
-| Wasm module | 21,086 bytes | 13,431 bytes |
+| Ada `src/` lines | 1,348 | 1,392 |
+| Ada `src/` bytes | 44,328 | 47,149 |
+| of which `snake-auto.adb` lines | 505 | 534 |
+| `web/template.html` lines | 738 | 738 |
+| `docs/index.html` | 47,379 bytes | 46,366 bytes |
+| Wasm module | 13,431 bytes | 12,719 bytes |
+| GNATprove unproved checks | 46 | 1 |
 
 ## Build and test
 
@@ -150,6 +155,7 @@ Curl-verify the live URL and `version.txt` from raw GitHub before announcing.
 | `src/last_chance_handler.adb` | reports file and line to the host if a check fails |
 | `tests/smoke.adb` | native `-gnata` smokes, including 23×11 and seeds 1/1 |
 | `tests/batch.adb` | 100-seed native batch runner |
+| `tests/native.adc` | test-build policy: skip loop invariants at run time |
 | `web/template.html` | the page; `build.sh` fills in the module and the stamp |
 | `docs/index.html` | the built page (one file, no CDN) |
 | `docs/HOW_WE_GOT_HERE.md` | design history, including the 20×20 slip |
@@ -158,9 +164,9 @@ Curl-verify the live URL and `version.txt` from raw GitHub before announcing.
 | `docs/WEB_SAFE.md` | web-safe checklist, ticked here |
 | `docs/version.txt` | the same D-005 stamp as the page |
 
-`SPARK_Mode` is on for the three core packages and GNATprove accepts
-them; the proof work to Silver and Gold is laid out in `docs/SPARK.md`
-(`./run-prove.sh`, report in `docs/gnatprove.out`).
+`SPARK_Mode` is on for the three core packages. GNATprove proves every
+run-time check (Silver); one functional contract is left for Gold. See
+`docs/SPARK.md` (`./run-prove.sh`, report in `docs/gnatprove.out`).
 
 ## Licence
 

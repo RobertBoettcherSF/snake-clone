@@ -89,7 +89,7 @@ begin
       Check (W.Alive, "eat keeps the snake alive");
       Check (W.Length = Old_Len + 1, "eat grows length by 1");
       Check (W.Score = Points_Per_Food, "eat scores 10");
-      Check (W.Pellets = 1, "one pellet counted");
+      Check (Pellets (W) = 1, "one pellet counted");
       Check (W.Last_Event = Ate or else W.Last_Event = Won, "eat event");
       Check (W.Best_Score = Points_Per_Food, "best score follows");
       Check (W.Best_Turns = W.Turns, "best turns set for that score");
@@ -188,9 +188,9 @@ begin
    --  Speed-up: 2 ms per pellet, floor 50 at 50 pellets.
    Init (W, 1, 2, 0, 0, 0);
    Check (Interval_Ms (W) = Base_Interval, "base interval");
-   W.Pellets := 5;
+   W.Length := Start_Length + 5;
    Check (Interval_Ms (W) = Base_Interval - 5 * Interval_Step, "interval after 5");
-   W.Pellets := 50;
+   W.Length := Start_Length + 50;
    Check (Interval_Ms (W) = Min_Interval, "interval floor");
 
    --  Occupancy: moving into the current tail (which vacates) is legal.
@@ -207,14 +207,14 @@ begin
       Guard     : Integer := 0;
       Max_Guard : constant := 100_000;
    begin
-      while W.Alive and then not W.Won and then Guard < Max_Guard loop
+      while W.Alive and then not Has_Won (W) and then Guard < Max_Guard loop
          Snake.Auto.Choose (W);
          Note_Action (W, W.Pending, True);
          Step (W);
          Guard := Guard + 1;
       end loop;
       Check (Guard < Max_Guard, "seeds 1/1 terminates");
-      Check (W.Won, "seeds 1/1 wins");
+      Check (Has_Won (W), "seeds 1/1 wins");
       Check (W.Score = Points_Per_Food * (Grid_Cells - Start_Length),
              "seeds 1/1 fills the 23x11 board");
       Check (not W.Log_Truncated, "seeds 1/1 log fits under the cap");
